@@ -1,6 +1,7 @@
 import { createMatch, startMatch, stepMatch, passBall, shootBall, switchPlayer } from './match.js';
 import { bestPassTarget } from './tactics.js';
 import { createRenderer } from './render.js';
+import { unproject } from './stadium.js';
 import { createAudio } from './audio.js';
 
 const canvas = document.querySelector('#pitch');
@@ -65,7 +66,7 @@ window.addEventListener('keyup', event => {
 });
 canvas.addEventListener('pointermove', event => {
   const r = canvas.getBoundingClientRect();
-  mouseAim = { x: (event.clientX - r.left) / r.width * 960, y: (event.clientY - r.top) / r.height * 600 };
+  mouseAim = unproject((event.clientX - r.left) / r.width * 960, (event.clientY - r.top) / r.height * 600);
 });
 canvas.addEventListener('pointerdown', event => {
   if (event.button === 0) { mouseShooting = true; canvas.setPointerCapture(event.pointerId); }

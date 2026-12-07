@@ -1,12 +1,33 @@
 import assert from 'node:assert/strict';
 import { createMatch, startMatch, stepMatch, passBall, shootBall, switchPlayer } from '../game/match.js';
 import { advanceBall, FIELD } from '../game/physics.js';
+import { project, unproject } from '../game/stadium.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
 function live() { const m = createMatch(); startMatch(m); return m; }
 function frames(m, count, input = {}) { for (let i = 0; i < count; i++) stepMatch(m, input, 1 / 120); }
 
+test('perspective mouse coordinates invert corners, goal mouths and interior', () => {
+  for (const x of [71, 100, 184, 480, 776, 860, 889]) {
+    for (const y of [170, 230, 276, 325, 374, 419, 480]) {
+      const screen = project(x, y), world = unproject(screen.x, screen.y);
+      assert.ok(Math.abs(world.x - x) < 1e-9 && Math.abs(world.y - y) < 1e-9);
+      assert.ok(screen.x >= 0 && screen.x <= 960 && screen.y >= 0 && screen.y <= 510);
+      assert.ok(project(x, y, 20).y < screen.y, 'a rising ball rises on screen');
+    }
+  }
+  assert.ok(project(860, 480).x > project(860, 170).x, 'near touchline is wider');
+});
+test('flight trace starts at the kick and remains bounded', () => {
+  const m = live(); frames(m, 45);
+  assert.ok(m.ball.trail.length > 0);
+  shootBall(m, .9, { x: 886, y: 295 });
+  assert.equal(m.ball.trail.length, 0, 'no inherited dribble trail after a kick');
+  frames(m, 60);
+  assert.ok(m.ball.trail.length <= 45);
+  assert.ok(m.ball.trail.every(p => Number.isFinite(p.x + p.y + p.z)));
+});
 test('charged shot rises, travels and releases possession', () => {
   const m = live();
   assert.equal(shootBall(m, .9, { x: 886, y: 295 }), true);

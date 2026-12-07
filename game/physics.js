@@ -75,6 +75,7 @@ export function strikeBall(ball, player, target, speed, lift) {
   ball.owner = -1;
   ball.lastTouch = player.team;
   ball.lastPlayer = player.id;
+  ball.trail = [];
   ball.lock = .18;
   player.cooldown = .32;
   player.faceX = dx; player.faceY = dy;

@@ -162,7 +162,12 @@ try {
   assert.ok((await state()).time > 89);
   // Verify mouse aim/shoot and right-button passing through DOM events.
   await page.mouse.move(840, 290); await page.mouse.down(); await page.clock.runFor(400); await page.mouse.up();
-  assert.equal((await state()).shots[0], 1);
+  const mouseShot = await state();
+  assert.equal(mouseShot.shots[0], 1);
+  const { unproject } = await import('../game/stadium.js');
+  const target = unproject(840, 290), shooter = mouseShot.players[mouseShot.ball.lastPlayer];
+  assert.ok(Math.abs(mouseShot.ball.vy / mouseShot.ball.vx - (target.y - shooter.y) / (target.x - shooter.x)) < 1e-9,
+    'mouse shot uses the inverse perspective, not raw screen coordinates');
   await page.keyboard.press('p');
   await page.setViewportSize({ width: 768, height: 480 }); await page.clock.runFor(100);
   const fonts = await page.evaluate(() => [...document.querySelectorAll('button,p,h1,h2')]

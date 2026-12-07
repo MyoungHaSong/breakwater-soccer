@@ -184,5 +184,5 @@ export function stepMatch(match, input, dt) {
     recoverOrSaveBall(match);
   }
   b.trail.push({ x: b.x, y: b.y, z: b.z });
-  if (b.trail.length > 10) b.trail.shift();
+  if (b.trail.length > 45) b.trail.shift();
 }
