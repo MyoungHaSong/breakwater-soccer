@@ -27,11 +27,15 @@ try {
   page.on('pageerror', e => problems.push(e.stack));
   page.on('console', msg => { if (['warning', 'error'].includes(msg.type())) problems.push(msg.text()); });
   page.on('request', req => { if (!req.url().startsWith(origin)) problems.push(`external request ${req.url()}`); });
-  await page.clock.install();
+  const virtualStart = new Date('2026-12-08T00:00:00Z');
+  await page.clock.install({ time: virtualStart });
+  await page.clock.pauseAt(virtualStart);
   await page.goto(origin);
   await page.clock.runFor(100);
   await page.screenshot({ path: resolve(artifacts, 'menu.jpg'), type: 'jpeg', quality: 90 });
   assert.equal(await page.locator('#kickoff').isVisible(), true);
+  const menuBox = await page.locator('#menu').boundingBox();
+  assert.ok(menuBox.y + menuBox.height <= 600, 'all menu instructions stay inside the viewport');
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
   assert.equal(await page.evaluate(() => window.breakwater.mode), 'playing');
@@ -58,15 +62,19 @@ try {
     for (const key of [...held]) if (!wanted.includes(key)) { await page.keyboard.up(key); held.delete(key); }
     for (const key of wanted) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
   }
-  let capturedGoal = false, capturedAttack = false, chargeAge = 0, passDelay = 0;
+  let capturedGoal = false, capturedAttack = false, capturedFlight = false, chargeAge = 0, passDelay = 0;
   // Observe the same state a human can see; every action is an actual keyboard or mouse event.
   // No score, clock, position, random source or scene is assigned by this harness.
   for (let tick = 0; tick < 900; tick++) {
     const m = await state();
     if (m.mode === 'ended') break;
+    if (!capturedFlight && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.ball.x > 650) {
+      await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
+      capturedFlight = true;
+    }
     if (m.freeze > 0) {
       await hold([]);
-      if (!capturedGoal) {
+      if (!capturedGoal && m.score[0] > 0) {
         await page.screenshot({ path: resolve(artifacts, 'goal.jpg'), type: 'jpeg', quality: 90 });
         capturedGoal = true;
       }
@@ -75,7 +83,7 @@ try {
     const p = m.players[m.active], owner = m.players[m.ball.owner];
     let wanted = [];
     if (owner?.id === p.id) {
-      if (p.x > 590 && p.y > 200 && p.y < 450) {
+      if (p.x > 560 && p.y > 180 && p.y < 470) {
         wanted.push('k'); chargeAge += .16;
         if (chargeAge > .48) {
           await hold([]); chargeAge = 0;
@@ -89,7 +97,7 @@ try {
       } else {
         chargeAge = 0;
         wanted.push('ArrowRight');
-        const lane = p.y < 325 ? 230 : 420;
+        const lane = p.y < 325 ? 195 : 455;
         if (p.y < lane - 10) wanted.push('ArrowDown');
         if (p.y > lane + 10) wanted.push('ArrowUp');
         if (p.stamina > .3) wanted.push('Space');
@@ -133,7 +141,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, capturedAttack, capturedGoal, fonts, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, capturedAttack, capturedGoal, capturedFlight, fonts, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));

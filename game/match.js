@@ -1,4 +1,4 @@
-import { FIELD, clamp, distance, movePlayer, advanceBall, strikeBall } from './physics.js';
+import { FIELD, clamp, distance, movePlayer, separatePlayers, advanceBall, strikeBall } from './physics.js';
 import { bestPassTarget, moveTeamAI, chooseAIAction } from './tactics.js';
 
 export function createMatch(seed = 712) {
@@ -117,8 +117,8 @@ function pressAndTackle(match, input, dt) {
   for (const defender of match.players) {
     if (defender.team === owner.team || defender.keeper || defender.cooldown > 0) continue;
     const d = distance(owner, defender);
-    const pressing = defender.id === match.active ? input.press : defender.team === 1;
-    if (d < (pressing ? 26 : 18)) {
+    const pressing = defender.id === match.active ? input.press : defender.team === 1 || match.press;
+    if (d < (pressing ? 29 : 25)) {
       defender.challenge = (defender.challenge ?? 0) + dt;
       if (defender.challenge > (pressing ? .32 : .55)) {
         match.ball.owner = defender.id;
@@ -165,6 +165,7 @@ export function stepMatch(match, input, dt) {
   match.press = Boolean(input.press);
   movePlayer(active, input.x ?? 0, input.y ?? 0, input.sprint, dt);
   moveTeamAI(match, dt);
+  separatePlayers(match.players);
   const action = chooseAIAction(match, dt);
   if (action?.kind === 'pass') passBall(match, action.player, action.receiver);
   if (action?.kind === 'shot') shootBall(match, .6, action.target, action.player);

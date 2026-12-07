@@ -233,13 +233,13 @@ function drawControls(ctx, match) {
   ctx.fillStyle = p.stamina < .25 ? C.coral : C.aqua; ctx.fillRect(20, 523, 170 * p.stamina, 16);
   text(ctx, 'STAMINA', 20, 562, 20, '#c5ded0');
   if (match.charge > 0) {
-    ctx.fillStyle = '#254b4c'; ctx.fillRect(215, 520, 260, 23);
-    ctx.fillStyle = '#f2c77e'; ctx.fillRect(215, 520, 260 * match.charge, 23);
-    text(ctx, 'RELEASE K / CLICK TO SHOOT', 215, 566, 20, '#ffe1a0');
+    ctx.fillStyle = '#254b4c'; ctx.fillRect(215, 520, 180, 23);
+    ctx.fillStyle = '#f2c77e'; ctx.fillRect(215, 520, 180 * match.charge, 23);
+    text(ctx, 'RELEASE K / CLICK TO SHOOT', 416, 539, 20, '#ffe1a0');
   } else {
-    const status = match.mode === 'menu' ? 'PASS. MOVE. MAKE THE HARBOUR ROAR.' : match.messageTime > 0 ? match.message : 'BUILD A MOVE · PASS TO PULL DEFENDERS WIDE';
+    const status = match.mode === 'ended' ? 'FULL TIME · ONE MORE MATCH WITH THE TIDE?' : match.mode === 'menu' ? 'PASS. MOVE. MAKE THE HARBOUR ROAR.' : match.messageTime > 0 ? match.message : 'BUILD A MOVE · PASS TO PULL DEFENDERS WIDE';
     text(ctx, status, 215, 539, 20, C.cream);
   }
-  if (match.charge === 0) text(ctx, 'WASD / ARROWS  MOVE      J  PASS      HOLD K  SHOOT', 215, 566, 20, '#dce9dc');
+  text(ctx, 'WASD / ARROWS  MOVE      J  PASS      HOLD K  SHOOT', 215, 566, 20, '#dce9dc');
   text(ctx, 'SPACE  SPRINT       L  PRESS / SWITCH       P  PAUSE       MOUSE  AIM + SHOOT', 20, 591, 20, '#a9c9c7');
 }
