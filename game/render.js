@@ -28,9 +28,9 @@ export function createRenderer(canvas) {
     if (match.freeze > 0) {
       ctx.save();
       ctx.fillStyle = '#092631dd';
-      ctx.fillRect(294, 264, 372, 112);
+      ctx.fillRect(225, 256, 510, 125);
       text(ctx, 'GOAL!', 480, 324, 64, C.cream, 'center', 900);
-      text(ctx, match.restartTeam === 1 ? 'BREAKERS · BEAUTIFULLY BUILT' : 'CINDERS · A FIERCE REPLY', 480, 355, 20, match.restartTeam === 1 ? C.aqua : C.coral, 'center');
+      text(ctx, match.restartTeam === 1 ? 'BREAKERS SCORE' : 'CINDERS SCORE', 480, 365, 40, match.restartTeam === 1 ? C.aqua : C.coral, 'center');
       ctx.restore();
     }
   };
@@ -182,7 +182,7 @@ function drawPlayer(ctx, p, match) {
   circle(ctx, 0, -29, 6.5, p.slot % 2 ? '#ba815d' : '#e1ad7c');
   ctx.fillStyle = '#21323a'; ctx.beginPath(); ctx.arc(0, -31, 6.5, Math.PI, Math.PI * 2); ctx.fill();
   ctx.restore();
-  if (selected && match.mode === 'playing') {
+  if (selected && match.mode === 'playing' && match.freeze <= 0) {
     ctx.fillStyle = '#082732eb'; ctx.fillRect(p.x - 26, p.y + 15, 52, 25);
     text(ctx, 'YOU', p.x, p.y + 35, 20, '#ffe1a0', 'center');
   }
@@ -206,6 +206,16 @@ function drawBall(ctx, ball) {
 }
 
 function drawScoreboard(ctx, match) {
+  if (match.freeze > 0 || match.mode === 'ended') {
+    ctx.fillStyle = '#071e2bef'; ctx.fillRect(0, 0, 960, 118);
+    text(ctx, 'BREAKERS', 30, 54, 40, C.aqua);
+    text(ctx, `${match.score[0]} : ${match.score[1]}`, 480, 57, 48, C.cream, 'center', 900);
+    text(ctx, 'CINDERS', 930, 54, 40, C.coral, 'right');
+    const t = Math.ceil(match.time);
+    const clock = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    text(ctx, match.mode === 'ended' ? 'FULL TIME' : clock, 480, 105, 40, C.cream, 'center');
+    return;
+  }
   ctx.fillStyle = '#071e2bef'; ctx.fillRect(0, 0, 960, 78);
   text(ctx, 'BREAKWATER', 22, 32, 28, C.cream, 'left', 900);
   text(ctx, 'HARBOUR NIGHT LEAGUE', 22, 59, 20, '#a9c8c4');
@@ -228,6 +238,11 @@ function drawScoreboard(ctx, match) {
 }
 
 function drawControls(ctx, match) {
+  if (match.freeze > 0 || match.mode === 'ended') {
+    const status = match.mode === 'ended' ? 'BREAKWATER · HARBOUR NIGHT LEAGUE' : `NEXT KICKOFF · ${match.restartTeam === 0 ? 'BREAKERS' : 'CINDERS'} BALL`;
+    text(ctx, status, 480, 566, 40, C.cream, 'center');
+    return;
+  }
   const p = match.players[match.active];
   ctx.fillStyle = '#163e44'; ctx.fillRect(20, 523, 170, 16);
   ctx.fillStyle = p.stamina < .25 ? C.coral : C.aqua; ctx.fillRect(20, 523, 170 * p.stamina, 16);

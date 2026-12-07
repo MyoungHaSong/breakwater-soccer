@@ -24,6 +24,19 @@ const problems = [];
 try {
   browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => {
+    window.drawnText = [];
+    const prototype = CanvasRenderingContext2D.prototype;
+    const originalClear = prototype.clearRect, originalText = prototype.fillText;
+    prototype.clearRect = function (...args) {
+      if (this.canvas.id === 'pitch') window.drawnText = [];
+      return originalClear.apply(this, args);
+    };
+    prototype.fillText = function (value, x, y, ...args) {
+      if (this.canvas.id === 'pitch') window.drawnText.push({ text: value, font: this.font, x, y });
+      return originalText.call(this, value, x, y, ...args);
+    };
+  });
   page.on('pageerror', e => problems.push(e.stack));
   page.on('console', msg => { if (['warning', 'error'].includes(msg.type())) problems.push(msg.text()); });
   page.on('request', req => { if (!req.url().startsWith(origin)) problems.push(`external request ${req.url()}`); });
@@ -44,6 +57,17 @@ try {
     return { mode: m.mode, time: m.time, score: m.score, active: m.active, players: m.players, ball: m.ball,
       freeze: m.freeze, shots: m.shots, passes: m.passes, saves: m.saves, charge: m.charge, possession: m.possession };
   });
+  const legibility = [];
+  async function auditShot(name, scale) {
+    const samples = await page.evaluate(() => [
+      ...window.drawnText.map(t => ({ text: t.text, px: Number(t.font.match(/([0-9.]+)px/)[1]) })),
+      ...[...document.querySelectorAll('button,p,h1,h2')].filter(e => e.getClientRects().length)
+        .map(e => ({ text: e.textContent.trim(), px: parseFloat(getComputedStyle(e).fontSize) }))
+    ]);
+    const minimum = Math.min(...samples.map(s => s.px * scale));
+    assert.ok(minimum >= 16, `${name} actual contact-sheet text ${minimum}px`);
+    legibility.push({ name, scale, minimum, samples });
+  }
   // Pause has to stop both the clock and simulation, and resume by its real button.
   await page.keyboard.press('p'); const paused = await state();
   await page.clock.runFor(1500);
@@ -69,12 +93,14 @@ try {
     const m = await state();
     if (m.mode === 'ended') break;
     if (!capturedFlight && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.ball.x > 650) {
+      await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
       capturedFlight = true;
     }
     if (m.freeze > 0) {
       await hold([]);
       if (!capturedGoal && m.score[0] > 0) {
+        await auditShot('goal thumbnail', .4);
         await page.screenshot({ path: resolve(artifacts, 'goal.jpg'), type: 'jpeg', quality: 90 });
         capturedGoal = true;
       }
@@ -127,6 +153,9 @@ try {
   assert.ok(final.shots[0] > 0 && final.shots[1] > 0, 'both teams attack');
   assert.ok(final.score[0] > 0, 'keyboard player can beat the goalkeeper');
   assert.equal(await page.locator('#result').isVisible(), true);
+  const resultBox = await page.locator('#result').boundingBox();
+  assert.ok(resultBox.y + resultBox.height <= 600, 'full-time result stays inside viewport');
+  await auditShot('full-time thumbnail', .4);
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
   await page.locator('#rematch').click(); await page.clock.runFor(100);
   assert.deepEqual((await state()).score, [0, 0]);
@@ -141,7 +170,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, capturedAttack, capturedGoal, capturedFlight, fonts, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, capturedAttack, capturedGoal, capturedFlight, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));

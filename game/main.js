@@ -89,7 +89,7 @@ function showFullTime() {
   document.querySelector('#finalScore').textContent = `${us} — ${them}`;
   const total = match.possession[0] + match.possession[1];
   const share = total ? Math.round(match.possession[0] / total * 100) : 50;
-  document.querySelector('#matchStats').textContent = `${us > them ? 'VICTORY' : us < them ? 'DEFEAT' : 'DRAW'} · ${match.passes[0]} completed passes · ${match.shots[0]} shots · ${share}% possession`;
+  document.querySelector('#matchStats').textContent = `${us > them ? 'VICTORY' : us < them ? 'DEFEAT' : 'DRAW'} · ${match.passes[0]} passes · ${match.shots[0]} shots · ${share}% ball`;
   result.hidden = false;
 }
 
@@ -107,6 +107,7 @@ function frame(now) {
   }
   for (const event of match.events.splice(0)) sound.play(event);
   if (match.mode === 'ended' && result.hidden) showFullTime();
+  document.querySelector('#sound').hidden = match.freeze > 0 || match.mode === 'ended';
   render(match);
   requestAnimationFrame(frame);
 }
