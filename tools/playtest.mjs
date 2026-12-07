@@ -87,15 +87,18 @@ try {
     for (const key of wanted) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
   }
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, chargeAge = 0, passDelay = 0;
+  let bestFlight = -Infinity, coverState = null;
   // Observe the same state a human can see; every action is an actual keyboard or mouse event.
   // No score, clock, position, random source or scene is assigned by this harness.
   for (let tick = 0; tick < 900; tick++) {
     const m = await state();
     if (m.mode === 'ended') break;
-    if (!capturedFlight && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.ball.x > 650) {
+    const flightQuality = m.ball.x * .2 + m.ball.z - Math.abs(m.ball.y - 325) * .5;
+    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8
+      && m.ball.x > 650 && m.ball.x < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
-      capturedFlight = true;
+      capturedFlight = true; bestFlight = flightQuality; coverState = m;
     }
     if (m.freeze > 0) {
       await hold([]);
@@ -150,6 +153,8 @@ try {
   console.log(JSON.stringify({ score: final.score, shots: final.shots, passes: final.passes, saves: final.saves }));
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
   assert.equal(final.mode, 'ended', 'the real 90-second match finishes');
+  assert.ok(capturedFlight && capturedGoal, 'both live flight and real goal screenshots were captured');
+  assert.ok(coverState.freeze <= 0, 'cover shows live action rather than the goal overlay');
   assert.ok(final.shots[0] > 0 && final.shots[1] > 0, 'both teams attack');
   assert.ok(final.score[0] > 0, 'keyboard player can beat the goalkeeper');
   assert.equal(await page.locator('#result').isVisible(), true);
@@ -169,13 +174,22 @@ try {
   assert.ok(Math.abs(mouseShot.ball.vy / mouseShot.ball.vx - (target.y - shooter.y) / (target.x - shooter.x)) < 1e-9,
     'mouse shot uses the inverse perspective, not raw screen coordinates');
   await page.keyboard.press('p');
+  await page.locator('#restartPause').click(); await page.clock.runFor(100);
+  await page.mouse.move(385, 225);
+  await page.mouse.click(385, 225, { button: 'right' });
+  const mousePass = await state();
+  assert.equal(mousePass.ball.passTeam, 0, 'real right-click passes the ball');
+  assert.notEqual(mousePass.active, 0, 'control follows the selected receiver');
+  await page.clock.runFor(900);
+  assert.ok((await state()).passes[0] > 0, 'the mouse pass reaches a teammate');
+  await page.keyboard.press('p');
   await page.setViewportSize({ width: 768, height: 480 }); await page.clock.runFor(100);
   const fonts = await page.evaluate(() => [...document.querySelectorAll('button,p,h1,h2')]
     .filter(e => e.getClientRects().length).map(e => ({ text: e.textContent.trim(), px: parseFloat(getComputedStyle(e).fontSize) })));
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, capturedAttack, capturedGoal, capturedFlight, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));

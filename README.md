@@ -11,6 +11,12 @@ Serve `game/` with any static HTTP server and open it in desktop Chrome. No buil
 downloads, external fonts or runtime network requests. All artwork is drawn by
 the game; all sounds are synthesized locally.
 
+The harbour arena has a perspective pitch, articulated footballers, two-light
+shadows, reacting terraces and deforming goal nets. Live passing lanes highlight
+the recommended receiver; pressing and shot-charge rings reflect your controls.
+Flight trails follow the simulated ball, including its height above the turf.
+Mouse aim is mapped back through the same perspective used to draw the pitch.
+
 ## Play
 
 You control the turquoise Breakers and attack right. Most goals at full time wins.
