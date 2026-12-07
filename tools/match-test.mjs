@@ -64,7 +64,7 @@ test('keeper saves a reachable low shot', () => {
   assert.equal(m.score[0], 0);
 });
 test('press steals the ball after sustained proximity', () => {
-  const m = live(); m.ball.owner = 5;
+  const m = live(); frames(m, 60); m.ball.owner = 5;
   m.players[5].x = m.players[0].x + 20; m.players[5].think = 10;
   frames(m, 40, { x: 1, press: true });
   assert.equal(m.ball.lastTouch, 0);

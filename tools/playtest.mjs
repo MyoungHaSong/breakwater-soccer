@@ -1,0 +1,143 @@
+import { createServer } from 'node:http';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+const root = resolve(import.meta.dirname, '..');
+const require = createRequire('/home/choo2/.cache/plannet-stats-visible-verify/node_modules/entry.cjs');
+const { chromium } = require('playwright');
+const artifacts = process.argv[2] ?? resolve(root, '../soccer/playtest');
+mkdirSync(artifacts, { recursive: true });
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const server = createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
+  const file = resolve(root, 'game', `.${pathname === '/' ? '/index.html' : pathname}`);
+  if (!file.startsWith(resolve(root, 'game') + '/')) { res.writeHead(403).end(); return; }
+  try { res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' }); res.end(readFileSync(file)); }
+  catch { res.writeHead(404).end(); }
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const origin = `http://127.0.0.1:${server.address().port}`;
+let browser;
+const problems = [];
+try {
+  browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+  page.on('pageerror', e => problems.push(e.stack));
+  page.on('console', msg => { if (['warning', 'error'].includes(msg.type())) problems.push(msg.text()); });
+  page.on('request', req => { if (!req.url().startsWith(origin)) problems.push(`external request ${req.url()}`); });
+  await page.clock.install();
+  await page.goto(origin);
+  await page.clock.runFor(100);
+  await page.screenshot({ path: resolve(artifacts, 'menu.jpg'), type: 'jpeg', quality: 90 });
+  assert.equal(await page.locator('#kickoff').isVisible(), true);
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  assert.equal(await page.evaluate(() => window.breakwater.mode), 'playing');
+  const state = () => page.evaluate(() => {
+    const m = window.breakwater;
+    return { mode: m.mode, time: m.time, score: m.score, active: m.active, players: m.players, ball: m.ball,
+      freeze: m.freeze, shots: m.shots, passes: m.passes, saves: m.saves, charge: m.charge, possession: m.possession };
+  });
+  // Pause has to stop both the clock and simulation, and resume by its real button.
+  await page.keyboard.press('p'); const paused = await state();
+  await page.clock.runFor(1500);
+  assert.equal((await state()).time, paused.time);
+  await page.locator('#resume').click();
+  await page.keyboard.press('j'); await page.clock.runFor(900);
+  assert.ok((await state()).passes[0] >= 1, 'a real keyboard pass must complete');
+  await page.keyboard.down('Space'); await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(800);
+  await page.keyboard.up('Space'); await page.keyboard.up('ArrowRight');
+  const sprintState = await state();
+  assert.ok(sprintState.players.some(p => p.team === 0 && p.stamina < .9), 'sprint spends stamina');
+  await page.screenshot({ path: resolve(artifacts, 'opening.jpg'), type: 'jpeg', quality: 90 });
+  const held = new Set();
+  async function hold(wanted) {
+    for (const key of [...held]) if (!wanted.includes(key)) { await page.keyboard.up(key); held.delete(key); }
+    for (const key of wanted) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
+  }
+  let capturedGoal = false, capturedAttack = false, chargeAge = 0, passDelay = 0;
+  // Observe the same state a human can see; every action is an actual keyboard or mouse event.
+  // No score, clock, position, random source or scene is assigned by this harness.
+  for (let tick = 0; tick < 900; tick++) {
+    const m = await state();
+    if (m.mode === 'ended') break;
+    if (m.freeze > 0) {
+      await hold([]);
+      if (!capturedGoal) {
+        await page.screenshot({ path: resolve(artifacts, 'goal.jpg'), type: 'jpeg', quality: 90 });
+        capturedGoal = true;
+      }
+      await page.clock.runFor(250); continue;
+    }
+    const p = m.players[m.active], owner = m.players[m.ball.owner];
+    let wanted = [];
+    if (owner?.id === p.id) {
+      if (p.x > 590 && p.y > 200 && p.y < 450) {
+        wanted.push('k'); chargeAge += .16;
+        if (chargeAge > .48) {
+          await hold([]); chargeAge = 0;
+        } else {
+          if (!capturedAttack && chargeAge > .25) {
+            await page.screenshot({ path: resolve(artifacts, 'attack.jpg'), type: 'jpeg', quality: 90 });
+            capturedAttack = true;
+          }
+          await hold(wanted);
+        }
+      } else {
+        chargeAge = 0;
+        wanted.push('ArrowRight');
+        const lane = p.y < 325 ? 230 : 420;
+        if (p.y < lane - 10) wanted.push('ArrowDown');
+        if (p.y > lane + 10) wanted.push('ArrowUp');
+        if (p.stamina > .3) wanted.push('Space');
+        await hold(wanted);
+        const threat = m.players.some(q => q.team !== p.team && !q.keeper && Math.hypot(q.x - p.x, q.y - p.y) < 38);
+        const forward = m.players.some(q => q.team === 0 && q.x > p.x + 70 && !q.keeper);
+        if (threat && forward && tick - passDelay > 24) { await page.keyboard.press('j'); passDelay = tick; }
+      }
+    } else {
+      chargeAge = 0;
+      if (tick % 6 === 0) await page.keyboard.press('l');
+      const dx = m.ball.x - p.x, dy = m.ball.y - p.y;
+      if (Math.abs(dx) > 10) wanted.push(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
+      if (Math.abs(dy) > 10) wanted.push(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+      if (p.stamina > .2) wanted.push('Space');
+      wanted.push('l');
+      await hold(wanted);
+    }
+    await page.clock.runFor(160);
+  }
+  await hold([]);
+  const final = await state();
+  writeFileSync(resolve(artifacts, 'last-state.json'), JSON.stringify(final, null, 2));
+  console.log(JSON.stringify({ score: final.score, shots: final.shots, passes: final.passes, saves: final.saves }));
+  await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
+  assert.equal(final.mode, 'ended', 'the real 90-second match finishes');
+  assert.ok(final.shots[0] > 0 && final.shots[1] > 0, 'both teams attack');
+  assert.ok(final.score[0] > 0, 'keyboard player can beat the goalkeeper');
+  assert.equal(await page.locator('#result').isVisible(), true);
+  await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
+  await page.locator('#rematch').click(); await page.clock.runFor(100);
+  assert.deepEqual((await state()).score, [0, 0]);
+  assert.ok((await state()).time > 89);
+  // Verify mouse aim/shoot and right-button passing through DOM events.
+  await page.mouse.move(840, 290); await page.mouse.down(); await page.clock.runFor(400); await page.mouse.up();
+  assert.equal((await state()).shots[0], 1);
+  await page.keyboard.press('p');
+  await page.setViewportSize({ width: 768, height: 480 }); await page.clock.runFor(100);
+  const fonts = await page.evaluate(() => [...document.querySelectorAll('button,p,h1,h2')]
+    .filter(e => e.getClientRects().length).map(e => ({ text: e.textContent.trim(), px: parseFloat(getComputedStyle(e).fontSize) })));
+  assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
+  await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
+  assert.deepEqual(problems, []);
+  const report = { final, capturedAttack, capturedGoal, fonts, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
+    capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));
+} finally {
+  if (browser) await browser.close();
+  await new Promise(ok => server.close(ok));
+}

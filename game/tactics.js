@@ -29,10 +29,13 @@ export function moveTeamAI(match, dt) {
       p.readY += (wanted - p.readY) * Math.min(1, dt * 3.5);
       ty = p.readY;
       p.dive = Math.max(0, p.dive - dt);
-      if (ball.owner < 0 && Math.abs(ball.vx) > 220 && Math.abs(ball.x - p.x) < 130) {
-        ty = clamp(ball.y + ball.vy * .14, FIELD.goalTop + 9, FIELD.goalBottom - 9);
-        p.dive = .35;
+      p.diveCooldown = Math.max(0, (p.diveCooldown ?? 0) - dt);
+      if (ball.owner < 0 && Math.abs(ball.vx) > 220 && Math.abs(ball.x - p.x) < 130 && !p.diveCooldown) {
+        p.diveTargetY = clamp(ball.y + ball.vy * .1, FIELD.goalTop + 9, FIELD.goalBottom - 9);
+        p.dive = .45;
+        p.diveCooldown = .9;
       }
+      if (p.dive > 0) ty = p.diveTargetY;
     } else if (carrier?.id === p.id) {
       tx = p.x + dir * 100;
       const blocker = players.filter(q => q.team !== p.team && !q.keeper)

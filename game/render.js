@@ -221,7 +221,7 @@ function drawScoreboard(ctx, match) {
   text(ctx, match.mode === 'ended' ? 'FULL TIME' : clock, 480, 107, 28, match.time < 15 ? '#ffbd8d' : C.cream, 'center', 900);
   if (match.mode === 'playing') {
     ctx.fillStyle = '#092631e8'; ctx.fillRect(16, 83, 345, 33);
-    text(ctx, 'YOU: TURQUOISE  →  ATTACK RIGHT', 28, 106, 20, C.aqua);
+    text(ctx, 'TURQUOISE  →  ATTACK RIGHT', 28, 106, 20, C.aqua);
     ctx.fillStyle = '#092631e8'; ctx.fillRect(598, 83, 346, 33);
     text(ctx, '5 A SIDE · MOST GOALS WINS', 771, 106, 20, C.cream, 'center');
   }
