@@ -86,6 +86,18 @@ test('clustered labels focus at most five action identities and avoid every play
   m.freeze = 1; assert.deepEqual(layoutPlayerLabels(m, measure), []);
   m.freeze = 0; m.isReplay = true; assert.deepEqual(layoutPlayerLabels(m, measure), []);
 });
+test('focused tags track a travelling pass receiver and the real closing presser', () => {
+  const m = live(), carrier = m.players[0], receiver = m.players[2], presser = m.players[5];
+  presser.x = carrier.x + 55; presser.y = carrier.y; presser.vx = -100; presser.vy = 0;
+  let ids = layoutPlayerLabels(m, t => t.length * 12).map(b => b.id);
+  assert.ok(ids.includes(presser.id));
+  assert.ok(ids.includes(carrier.id));
+  passBall(m, carrier, receiver);
+  ids = layoutPlayerLabels(m, t => t.length * 12).map(b => b.id);
+  assert.ok(ids.includes(receiver.id), 'the actual receiver remains named while the pass travels');
+  assert.ok(ids.includes(carrier.id), 'the releasing player remains named during flight');
+  assert.ok(ids.length <= 5);
+});
 test('perspective mouse coordinates invert corners, goal mouths and interior', () => {
   for (const x of [71, 100, 184, 480, 776, 860, 889]) {
     for (const y of [170, 230, 276, 325, 374, 419, 480]) {
