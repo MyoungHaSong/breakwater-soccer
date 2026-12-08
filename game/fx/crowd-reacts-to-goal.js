@@ -6,9 +6,11 @@ export function drawCrowd(c, match) {
   function fan(x, y, i, scale = 1) {
     const wave = Math.sin(match.elapsed * (celebration ? 15 : 4) + i * 2.1);
     const lift = celebration ? (wave + 1) * 2.5 : danger ? Math.max(0, wave) * 1.5 : 0;
-    const kit = i % 7 < 4 ? match.clubs[0].color : i % 7 < 6 ? match.clubs[1].color : '#e6d0a0';
+    const kit = i % 9 < 4 ? match.clubs[0].color : i % 9 < 7 ? match.clubs[1].color
+      : i % 2 ? '#efd5a3' : '#bd9ed0';
     c.fillStyle = '#061e28'; c.fillRect(x - 3 * scale, y + 5, 7 * scale, 3);
     c.fillStyle = kit; c.fillRect(x - 2.5 * scale, y - lift, 5 * scale, 7 * scale);
+    c.fillStyle = '#fff4c944'; c.fillRect(x - 2.5 * scale, y - lift, 2 * scale, 5 * scale);
     c.fillStyle = i % 3 ? '#e2b88b' : '#a77654'; c.beginPath(); c.arc(x, y - 2 - lift, 2.3 * scale, 0, Math.PI * 2); c.fill();
     if (celebration || (danger && i % 3 === 0)) {
       segment(c, { x: x - 2, y: y + 1 - lift }, { x: x - 6 * scale, y: y - 5 - lift }, kit, 2);
@@ -16,7 +18,9 @@ export function drawCrowd(c, match) {
     }
   }
   for (let row = 0; row < 3; row++) {
-    c.fillStyle = '#091f2d'; c.fillRect(100 - row * 3, 127 + row * 11, 760 + row * 6, 9);
+    const stand = c.createLinearGradient(0, 127 + row * 11, 0, 138 + row * 11);
+    stand.addColorStop(0, '#7e8e85'); stand.addColorStop(.3, '#344a4a'); stand.addColorStop(1, '#102630');
+    c.fillStyle = stand; c.fillRect(100 - row * 3, 127 + row * 11, 760 + row * 6, 11);
     for (let i = 0; i < 77; i++) fan(108 + i * 9.8, 127 + row * 11, i + row * 37, .85);
   }
   for (let i = 0; i < 27; i++) {

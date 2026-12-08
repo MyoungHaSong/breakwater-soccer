@@ -2,6 +2,7 @@ import { playerState } from '../players/live-state.js';
 import { project } from '../stadium/perspective.js';
 import { closingPresser } from '../fx/press-ball-carrier.js';
 import { passChainMarkers } from '../fx/pass-chain-arrows.js';
+import { bestPassTarget } from '../ai/pass-selection.js';
 
 export function layoutPlayerLabels(match, measure) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.isReplay) return [];
@@ -9,14 +10,16 @@ export function layoutPlayerLabels(match, measure) {
   const nearBall = [...match.players].sort((a, b) =>
     Math.hypot(a.x - match.ball.x, a.y - match.ball.y) - Math.hypot(b.x - match.ball.x, b.y - match.ball.y));
   const touch = match.ball.owner >= 0 ? match.ball.owner : match.ball.lastPlayer;
-  const focus = new Set([match.active, touch,
-    nearBall.find(p => p.team !== match.ball.lastTouch && !p.keeper)?.id,
-    nearBall.find(p => p.keeper)?.id]);
-  const players = nearBall.sort((a, b) => Number(focus.has(b.id)) - Number(focus.has(a.id)));
-  const actors = players.map(p => project(p.x, p.y));
+  const pressure = closingPresser(match);
+  const carrier = match.players[touch];
+  const receiver = match.ball.passTeam != null ? match.ball.receiver
+    : match.ball.owner >= 0 && carrier ? bestPassTarget(match, carrier)?.id : null;
+  const focus = new Set([touch, receiver, pressure?.p.id,
+    ...match.players.filter(p => p.keeper).map(p => p.id)]);
+  const players = nearBall.filter(p => focus.has(p.id));
+  const actors = match.players.map(p => project(p.x, p.y));
   const ball = project(match.ball.x, match.ball.y, match.ball.z);
   const groundShadow = project(match.ball.x, match.ball.y);
-  const pressure = closingPresser(match);
   const presser = pressure ? project(pressure.p.x, pressure.p.y) : null;
   const markers = passChainMarkers(match);
   for (const p of players) {

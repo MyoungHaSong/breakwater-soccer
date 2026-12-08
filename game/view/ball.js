@@ -8,6 +8,7 @@ export function drawBall(c, ball, projection = project) {
   const shine = c.createRadialGradient(air.x - 2, air.y - 3, 0, air.x, air.y, r);
   shine.addColorStop(0, '#ffffff'); shine.addColorStop(.65, '#f3f3d9'); shine.addColorStop(1, '#b5c9bf');
   ellipse(c, air.x, air.y, r, r, shine, '#123c3b', 1.4);
+  ellipse(c, air.x - r * .35, air.y - r * .4, r * .28, r * .2, '#ffffff');
   c.save(); c.translate(air.x, air.y); c.rotate(ball.spin);
   c.fillStyle = '#173a42'; c.beginPath();
   for (let i = 0; i < 5; i++) {

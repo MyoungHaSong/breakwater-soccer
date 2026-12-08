@@ -28,14 +28,25 @@ export function drawStadium(c) {
   patch(c, 70, 143, 890, 493, '#5a4d40', '#d2ae78', 2);
   for (let x = 70; x < 891; x += 13) segment(c, project(x, 143), project(x, 493), '#ad946232');
   patch(c, 89, 159, 871, 487, '#193e35');
-  for (let i = 0; i < 12; i++) patch(c, 100 + i * 760 / 12, 170, 100 + (i + 1) * 760 / 12, 480, i % 2 ? '#25785a' : '#2e8762');
+  for (let i = 0; i < 12; i++) {
+    const turf = c.createLinearGradient(0, 170, 0, 495);
+    turf.addColorStop(0, i % 2 ? '#28784e' : '#43965e');
+    turf.addColorStop(.55, i % 2 ? '#2f8953' : '#57a76a');
+    turf.addColorStop(1, i % 2 ? '#1d6142' : '#357e50');
+    patch(c, 100 + i * 760 / 12, 170, 100 + (i + 1) * 760 / 12, 480, turf);
+  }
   // Directional mowing texture and local floodlight pools, cached once rather than per frame.
   for (let i = 0; i < 2400; i++) {
     const x = 101 + i * 179 % 758, y = 171 + i * 89 % 308;
     segment(c, project(x, y), project(x + 2, y + 1), i % 3 ? '#a5df8620' : '#092f3220');
   }
-  const glow = c.createRadialGradient(480, 280, 40, 480, 300, 430);
-  glow.addColorStop(0, '#d7f7ab1c'); glow.addColorStop(1, '#001b233d');
+  for (const [x, y] of [[275, 250], [685, 250]]) {
+    const pool = c.createRadialGradient(x, y, 10, x, y, 280);
+    pool.addColorStop(0, '#fff3b83b'); pool.addColorStop(.55, '#e6f8c21c'); pool.addColorStop(1, '#e6f8c200');
+    patch(c, 100, 170, 860, 480, pool);
+  }
+  const glow = c.createRadialGradient(480, 315, 135, 480, 315, 445);
+  glow.addColorStop(0, '#001c2200'); glow.addColorStop(.65, '#001c220b'); glow.addColorStop(1, '#001c2270');
   patch(c, 100, 170, 860, 480, glow);
   patch(c, 100, 170, 860, 480, null, '#edf2d6dd', 2.3);
   segment(c, project(480, 170), project(480, 480), '#edf2d6ba', 2);

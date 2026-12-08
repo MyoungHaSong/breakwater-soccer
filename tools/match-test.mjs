@@ -53,7 +53,7 @@ test('press cue appears only for an opponent actually closing on the carrier', (
   m.restart = null; m.isReplay = true; assert.equal(closingPresser(m), null);
 });
 
-test('clustered labels keep every identity, focus live states and avoid the action', () => {
+test('clustered labels focus at most five action identities and avoid every player', () => {
   const m = live();
   const measure = text => text.length * 13;
   for (const clustered of [false, true]) {
@@ -62,9 +62,10 @@ test('clustered labels keep every identity, focus live states and avoid the acti
     const before = JSON.stringify(m);
     const labels = layoutPlayerLabels(m, measure), ball = project(m.ball.x, m.ball.y, m.ball.z);
     assert.equal(JSON.stringify(m), before, 'label layout does not change match state');
-    assert.equal(new Set(labels.map(b => b.id)).size, 10);
-    assert.ok(labels.filter(b => b.state).length <= 4);
-    assert.ok(labels.find(b => b.id === m.active).state);
+    assert.ok(new Set(labels.map(b => b.id)).size <= 5);
+    assert.ok(labels.every(b => b.state));
+    assert.ok(labels.find(b => b.id === m.ball.owner).state);
+    for (const keeper of m.players.filter(p => p.keeper)) assert.ok(labels.some(b => b.id === keeper.id));
     assert.deepEqual(layoutPlayerLabels(m, measure), labels, 'placement is deterministic');
     for (const b of labels) {
       assert.ok(b.x >= 8 && b.x + b.w <= 952 && b.y >= 164 && b.y + b.h <= 502);

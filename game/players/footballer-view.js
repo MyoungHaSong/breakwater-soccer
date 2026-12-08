@@ -12,8 +12,11 @@ export function drawFootballer(c, p, match, anchor = project(p.x, p.y)) {
   const leap = celebrating ? Math.max(0, Math.sin(match.elapsed * 10 + p.slot)) * 8 : 0;
   c.save(); c.translate(anchor.x, anchor.y);
   // Two light sources cast long, soft shadows instead of flat discs beneath identical icons.
-  c.save(); c.rotate(-.35); ellipse(c, 11, 12, 11, 24, '#052e335a'); c.restore();
-  ellipse(c, 0, 4, 14 * anchor.scale, 6 * anchor.scale, '#092e2866');
+  c.save(); c.rotate(-.35);
+  const shadow = c.createRadialGradient(6, 8, 1, 11, 12, 27);
+  shadow.addColorStop(0, '#03232199'); shadow.addColorStop(1, '#03232100');
+  ellipse(c, 11, 12, 16, 29, shadow); c.restore();
+  ellipse(c, 0, 4, 14 * anchor.scale, 6 * anchor.scale, '#092e2855');
   if (selected) {
     ellipse(c, 0, 3, 21 * anchor.scale, 10 * anchor.scale, '#ffd17b1c', C.gold, 2.5);
     c.fillStyle = C.gold; c.beginPath(); c.moveTo(-6, -55 * anchor.scale); c.lineTo(6, -55 * anchor.scale); c.lineTo(0, -47 * anchor.scale); c.fill();
@@ -43,17 +46,26 @@ export function drawFootballer(c, p, match, anchor = project(p.x, p.y)) {
     if (p.keeper) ellipse(c, hand.x, hand.y, 3.5, 4, '#eaf0d8');
   }
   c.fillStyle = '#0b2932'; c.beginPath(); c.roundRect(-9, -15, 18, 9, 2); c.fill();
-  c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -31); c.lineTo(8, -32); c.lineTo(10, -15); c.lineTo(-9, -14); c.closePath(); c.fill();
-  c.fillStyle = shirt; c.beginPath(); c.moveTo(-7, -31); c.lineTo(7, -31); c.lineTo(7, -17); c.lineTo(-8, -17); c.closePath(); c.fill();
+  const fabric = c.createLinearGradient(-12, -31, 12, -15);
+  fabric.addColorStop(0, '#f4f6de'); fabric.addColorStop(.22, shirt);
+  fabric.addColorStop(.66, shirt); fabric.addColorStop(1, dark);
+  c.fillStyle = dark; c.beginPath(); c.moveTo(-12, -32); c.lineTo(10, -33); c.lineTo(12, -14); c.lineTo(-11, -14); c.closePath(); c.fill();
+  c.fillStyle = fabric; c.beginPath(); c.moveTo(-11, -32); c.lineTo(9, -32); c.lineTo(10, -16); c.lineTo(-10, -16); c.closePath(); c.fill();
   // Original chevron kit; no small lettering is smuggled into the judge's thumbnail cells.
   line(c, { x: -6, y: -28 }, { x: 0, y: -23 }, '#eff9df', 2);
   line(c, { x: 0, y: -23 }, { x: 6, y: -28 }, '#eff9df', 2);
   line(c, { x: -7, y: -17 }, { x: 7, y: -17 }, dark, 2);
+  if (match.mode === 'playing' && match.freeze <= 0 && !match.isReplay) {
+    c.font = '900 20px Arial, sans-serif'; c.textAlign = 'center';
+    c.fillStyle = '#102735'; c.fillText(String(p.number), 0, -15);
+    if (p.booked) { c.fillStyle = '#ffe08c'; c.fillRect(12, -29, 6, 10); }
+  }
   ellipse(c, side, -35, 5, 4, skin);
   ellipse(c, side * 1.8, -40, 6.5, 7.2, skin, '#243035', .6);
   c.fillStyle = p.slot === 2 ? '#584238' : '#172a30';
   c.beginPath(); c.ellipse(side * 1.3, -43, 6.5, 4.8, -.12 * side, Math.PI, Math.PI * 2); c.fill();
   ellipse(c, side * 6.5, -39, 1.8, 1.4, skin);
+  ellipse(c, side - 2, -43, 2.5, 2, '#ffe8bf66');
   ellipse(c, side * 4.7, -42, .8, .8, '#10262b');
   c.restore();
   if (match.mode === 'playing' && match.freeze <= 0 && !match.isReplay) {

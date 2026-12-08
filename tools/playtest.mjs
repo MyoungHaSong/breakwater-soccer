@@ -107,9 +107,9 @@ try {
         return boxes.map(b => ({ ...b, rendered: window.drawnText.some(t =>
           t.text === b.title && t.x === b.x + b.w / 2 && t.y === b.y + 20) }));
       });
-      assert.equal(labels.length, 10, 'every live player keeps a name and number');
+      assert.ok(labels.length >= 3 && labels.length <= 5, 'only carrier, receiver, presser and keepers have large tags');
       assert.ok(labels.every(b => b.rendered), 'audit checks actual rendered names');
-      assert.ok(labels.filter(b => b.state).length <= 4, 'details focus on the ball action');
+      assert.ok(labels.every(b => b.state), 'focused identities keep their live states');
       for (const b of labels) for (const other of labels) if (b.id !== other.id) {
         assert.ok(b.x >= other.x + other.w + 14 || b.x + b.w + 14 <= other.x
           || b.y >= other.y + other.h + 14 || b.y + b.h + 14 <= other.y, 'judge sees distinct label gutters');
