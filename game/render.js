@@ -20,6 +20,11 @@ export function createRenderer(canvas) {
     const actors = match.players.map(p => ({ y: p.y, draw: () => drawFootballer(ctx, p, match) }));
     actors.push({ y: match.ball.y + 1, draw: () => drawBall(ctx, match.ball) });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    const active = match.players[match.active], anchor = project(active.x, active.y);
+    if (match.mode === 'playing' && match.freeze <= 0) {
+      badge(ctx, match.press && match.ball.owner !== active.id ? 'L PRESS' : ['STRIKER', 'ANCHOR', 'WINGER', 'WINGER'][active.slot],
+        anchor.x, anchor.y + 35);
+    }
     drawCelebration(ctx, match);
     drawScoreboard(ctx, match);
     drawControls(ctx, match);
@@ -117,9 +122,6 @@ function drawFlight(c, match) {
       arrow(c, p, end, C.aqua, 3);
       ellipse(c, end.x, end.y, 19, 9, null, C.aqua);
     }
-  } else if (ball.shotStyle && ball.lastTouch === 0) {
-    const p = project(ball.x, ball.y, ball.z);
-    badge(c, `${ball.shotStyle.toUpperCase()} SHOT`, clamp(p.x - 65, 130, 780), p.y - 24);
   }
   c.restore();
 }
@@ -177,9 +179,6 @@ function drawFootballer(c, p, match) {
   ellipse(c, side * 6.5, -39, 1.8, 1.4, skin);
   ellipse(c, side * 4.7, -42, .8, .8, '#10262b');
   c.restore();
-  if (selected && match.mode === 'playing' && match.freeze <= 0) {
-    badge(c, match.press && match.ball.owner !== p.id ? 'PRESS' : ['STRIKER', 'ANCHOR', 'WINGER', 'WINGER'][p.slot], anchor.x, anchor.y + 35);
-  }
 }
 
 function drawBall(c, ball) {

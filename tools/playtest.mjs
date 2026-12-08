@@ -8,6 +8,7 @@ const root = resolve(import.meta.dirname, '..');
 const require = createRequire('/home/choo2/.cache/plannet-stats-visible-verify/node_modules/entry.cjs');
 const { chromium } = require('playwright');
 const artifacts = process.argv[2] ?? resolve(root, '../soccer/playtest');
+const cupMode = process.argv.includes('--cup');
 mkdirSync(artifacts, { recursive: true });
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 const server = createServer((req, res) => {
@@ -49,6 +50,13 @@ try {
   assert.equal(await page.locator('#kickoff').isVisible(), true);
   const menuBox = await page.locator('#menu').boundingBox();
   assert.ok(menuBox.y + menuBox.height <= 600, 'all menu instructions stay inside the viewport');
+  if (cupMode) {
+    for (const name of ['CINDERS', 'KESTRELS', 'ORCHIDS', 'BREAKERS']) {
+      await page.locator('#clubs button', { hasText: name }).click();
+      assert.equal(await page.evaluate(() => window.breakwater.clubs[0].name), name);
+    }
+    await page.locator('#cupMode').click();
+  }
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
   assert.equal(await page.evaluate(() => window.breakwater.mode), 'playing');
@@ -98,12 +106,14 @@ try {
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, chargeAge = 0, passDelay = 0;
   let bestFlight = -Infinity, coverState = null;
   const decisions = [];
+  const cupRounds = [];
   // Observe the same state a human can see; every action is an actual keyboard or mouse event.
   // No score, clock, position, random source or scene is assigned by this harness.
+  for (let round = 0; round < (cupMode ? 3 : 1); round++) {
   for (let tick = 0; tick < 900; tick++) {
     const m = await state();
     if (m.mode === 'ended') break;
-    const flightQuality = m.ball.x * .2 + m.ball.z - Math.abs(m.ball.y - 325) * .5;
+    const flightQuality = m.ball.z * 3 - Math.abs(m.ball.x - 715) * .4 - Math.abs(m.ball.y - 325) * .3;
     if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8
       && m.ball.x > 650 && m.ball.x < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
@@ -158,6 +168,25 @@ try {
     }
     await page.clock.runFor(160);
   }
+  if (cupMode) {
+    await hold([]);
+    const played = await state();
+    assert.equal(played.mode, 'ended', 'each cup fixture reaches full time');
+    const recorded = await page.evaluate(() => window.breakwater.cup);
+    assert.equal(recorded.results.length, round + 1);
+    assert.deepEqual([recorded.results[round].goals, recorded.results[round].conceded], played.score);
+    cupRounds.push({ score: played.score, shots: played.shots, passes: played.passes, recorded });
+    const points = recorded.results.reduce((sum, r) => sum + (r.goals > r.conceded ? 3 : r.goals === r.conceded ? 1 : 0), 0);
+    assert.equal(recorded.points, points);
+    await page.clock.runFor(100);
+    assert.equal((await page.evaluate(() => window.breakwater.cup.results.length)), round + 1, 'rendering cannot record a result twice');
+    if (round < 2) {
+      await page.locator('#rematch').click(); await page.clock.runFor(100);
+      assert.equal(await page.evaluate(() => window.breakwater.clubs[1].name), ['KESTRELS', 'ORCHIDS'][round]);
+      await page.keyboard.press('3');
+    }
+  }
+  }
   await hold([]);
   const final = await state();
   writeFileSync(resolve(artifacts, 'last-state.json'), JSON.stringify(final, null, 2));
@@ -195,13 +224,21 @@ try {
   await page.clock.runFor(900);
   assert.ok((await state()).passes[0] > 0, 'the mouse pass reaches a teammate');
   await page.keyboard.press('p');
+  await page.locator('#restartPause').click(); await page.clock.runFor(100);
+  await page.keyboard.press('e');
+  const through = await state(), receiver = through.players[through.active];
+  assert.equal(through.ball.through, true);
+  assert.ok(through.ball.destination.x > receiver.x);
+  await page.clock.runFor(250);
+  assert.ok((await state()).players[through.active].x > receiver.x + 10, 'real E input starts the receiving run');
+  await page.keyboard.press('p');
   await page.setViewportSize({ width: 768, height: 480 }); await page.clock.runFor(100);
   const fonts = await page.evaluate(() => [...document.querySelectorAll('button,p,h1,h2')]
     .filter(e => e.getClientRects().length).map(e => ({ text: e.textContent.trim(), px: parseFloat(getComputedStyle(e).fontSize) })));
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, cupRounds, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));
