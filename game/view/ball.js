@@ -1,8 +1,8 @@
 import { line, ellipse } from '../ui/drawing.js';
 import { project } from '../stadium/perspective.js';
 
-export function drawBall(c, ball) {
-  const ground = project(ball.x, ball.y), air = project(ball.x, ball.y, ball.z + 5);
+export function drawBall(c, ball, projection = project) {
+  const ground = projection(ball.x, ball.y), air = projection(ball.x, ball.y, ball.z + 5);
   ellipse(c, ground.x + 3, ground.y + 4, 8 + ball.z * .06, 4, '#0323268c');
   const r = 8.3 * air.scale;
   const shine = c.createRadialGradient(air.x - 2, air.y - 3, 0, air.x, air.y, r);

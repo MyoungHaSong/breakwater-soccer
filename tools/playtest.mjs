@@ -3,6 +3,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { project } from '../game/stadium/perspective.js';
 
 const root = resolve(import.meta.dirname, '..');
 const require = createRequire('/home/choo2/.cache/plannet-stats-visible-verify/node_modules/entry.cjs');
@@ -80,7 +81,7 @@ try {
     return { mode: m.mode, time: m.time, half: m.half, restart: m.restart, restartCounts: m.restartCounts, fouls: m.fouls,
       score: m.score, active: m.active, players: m.players, ball: m.ball,
       freeze: m.freeze, shots: m.shots, passes: m.passes, chain: m.chain, saves: m.saves, charge: m.charge, possession: m.possession,
-      replayFrames: m.replay.playback?.length ?? 0 };
+      links: m.links, replayFrames: m.replay.playback?.length ?? 0 };
   });
   const legibility = [{ name: 'scouting thumbnail', scale: 256 / 960, minimum: 16, samples: scoutingText }];
   const labelAudits = [];
@@ -174,7 +175,7 @@ try {
     const dir = m.half === 1 ? 1 : -1;
     const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
     const flightQuality = m.ball.z * 3 - Math.abs(attackX - 715) * .4 - Math.abs(m.ball.y - 325) * .3;
-    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0 && m.chain > 0
+    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0 && m.chain >= 3 && m.links.length === 3
       && attackX > 650 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
@@ -195,15 +196,27 @@ try {
       await page.clock.runFor(250); continue;
     }
     const p = m.players[m.active], owner = m.players[m.ball.owner];
-    decisions.push({ time: m.time, x: p.x, y: p.y, owned: owner?.id === p.id, charge: m.charge });
+    decisions.push({ time: m.time, x: p.x, y: p.y, owned: owner?.id === p.id, charge: m.charge,
+      chain: m.chain, links: m.links.length, ballHeight: m.ball.z });
     let wanted = [];
     if (owner?.id === p.id) {
       const progress = m.half === 1 ? p.x : 960 - p.x;
-      if (m.chain < 1 && progress < 650 && tick - passDelay > 12) {
-        await hold([]); await page.keyboard.press('j'); passDelay = tick;
+      const nearestDefender = Math.min(...m.players.filter(q => q.team !== p.team).map(q => Math.hypot(q.x - p.x, q.y - p.y)));
+      const requiredPasses = capturedFlight ? 1 : 3;
+      if (m.chain < requiredPasses && (progress > 350 + m.chain * 85 || nearestDefender < 50)) {
+        const receivers = m.players.filter(q => q.team === p.team && !q.keeper && q.id !== p.id).map(q => ({
+          player: q, value: (q.x - p.x) * dir * .65
+            + Math.min(...m.players.filter(d => d.team !== p.team).map(d => Math.hypot(d.x - q.x, d.y - q.y))) * .8
+            - Math.hypot(q.x - p.x, q.y - p.y) * .12 - (q.id === m.ball.lastPlayer ? 70 : 0)
+        })).sort((a, b) => b.value - a.value);
+        const aim = project(receivers[0].player.x, receivers[0].player.y);
+        await hold([]); await page.mouse.click(aim.x, aim.y, { button: 'right' }); passDelay = tick;
         await page.clock.runFor(700); continue;
       }
-      if (progress > 560 && p.y > 180 && p.y < 470) {
+      if (m.chain >= requiredPasses && progress > 560 && p.y > 180 && p.y < 470) {
+        const keeper = m.players.find(q => q.team === 1 && q.keeper);
+        const aim = project(dir > 0 ? 886 : 74, keeper.y >= 325 ? 295 : 355);
+        await page.mouse.move(aim.x, aim.y);
         wanted.push('k'); chargeAge += .16;
         if (chargeAge > .48) {
           await hold([]); chargeAge = 0;
@@ -275,6 +288,9 @@ try {
   assert.ok(await page.evaluate(() => window.drawnText.some(t => String(t.text).startsWith('PLAYER OF MATCH:'))));
   await auditShot('full-time thumbnail', 256 / 960);
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
+  await page.keyboard.press('r'); await page.clock.runFor(100);
+  assert.ok(await page.evaluate(() => window.drawnText.some(t => String(t.text).startsWith('GRADE '))), 'R retains earned ratings and manager report');
+  await page.keyboard.press('r'); await page.clock.runFor(100);
   await page.keyboard.press('Enter'); await page.clock.runFor(100);
   assert.deepEqual((await state()).score, [0, 0]);
   assert.ok((await state()).time > 89);

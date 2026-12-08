@@ -3,8 +3,8 @@ import { line, ellipse } from '../ui/drawing.js';
 import { clamp } from '../sim/math.js';
 import { project } from '../stadium/perspective.js';
 
-export function drawFootballer(c, p, match) {
-  const anchor = project(p.x, p.y), selected = p.id === match.active;
+export function drawFootballer(c, p, match, anchor = project(p.x, p.y)) {
+  const selected = p.id === match.active;
   const celebrating = match.freeze > 0 && p.team !== match.restartTeam;
   const running = Math.hypot(p.vx, p.vy) > 1;
   const stride = Math.sin(p.stride) * (running ? 7 : 0);
@@ -56,4 +56,10 @@ export function drawFootballer(c, p, match) {
   ellipse(c, side * 6.5, -39, 1.8, 1.4, skin);
   ellipse(c, side * 4.7, -42, .8, .8, '#10262b');
   c.restore();
+  if (match.mode === 'playing' && match.freeze <= 0 && !match.isReplay) {
+    for (let i = 0; i < 5; i++) {
+      c.fillStyle = p.stamina >= (i + .5) / 5 ? (p.stamina < .3 ? '#f8a37c' : '#b8f1bf') : '#193d43';
+      c.fillRect(anchor.x - 17 + i * 7, anchor.y + 13, 5, 4);
+    }
+  }
 }

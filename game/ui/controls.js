@@ -40,5 +40,5 @@ export function drawControls(c, match) {
     text(c, status, 215, 539, 20, C.cream);
   }
   text(c, 'WASD MOVE · J PASS · E THROUGH · HOLD K SHOOT', 215, 566, 20, '#dce9dc');
-  text(c, '1 HOLD · 2 WIDE · 3 PRESS     SPACE SPRINT · L TACKLE     Q SHOT · P PAUSE', 20, 591, 20, '#b6d7d1');
+  text(c, '5v5 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
 }

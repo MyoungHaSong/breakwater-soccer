@@ -33,3 +33,25 @@ export function drawCrowd(c, match) {
     polygon(c, [{ x, y }, { x: x + 24, y }, { x: x + 12 + flutter, y: y + 10 }], match.clubs[i % 2].color);
   }
 }
+
+export function drawRaisedScarvesAndFlashes(c, match) {
+  const team = 1 - match.restartTeam;
+  for (let row = 0; row < 2; row++) for (let i = 0; i < 18; i++) {
+    const x = 28 + i * 53, y = 176 + row * 55;
+    const jump = Math.max(0, Math.sin(match.elapsed * 12 + i * 1.7)) * 9;
+    const shirt = i % 4 ? match.clubs[team].color : '#f0d6a0';
+    c.fillStyle = '#092631'; c.fillRect(x - 21, y + 18, 43, 14);
+    c.fillStyle = shirt; c.fillRect(x - 10, y - jump, 20, 28);
+    c.fillStyle = i % 3 ? '#e2b88b' : '#a77654';
+    c.beginPath(); c.arc(x, y - 11 - jump, 9, 0, Math.PI * 2); c.fill();
+    segment(c, { x: x - 8, y: y + 5 - jump }, { x: x - 21, y: y - 28 - jump }, shirt, 7);
+    segment(c, { x: x + 8, y: y + 5 - jump }, { x: x + 21, y: y - 28 - jump }, shirt, 7);
+    c.fillStyle = shirt; c.fillRect(x - 23, y - 37 - jump, 46, 9);
+    c.fillStyle = '#f4f2d2'; c.fillRect(x - 17, y - 37 - jump, 6, 9); c.fillRect(x + 11, y - 37 - jump, 6, 9);
+    if ((i + row) % 5 === Math.floor(match.elapsed * 8) % 5) {
+      c.fillStyle = '#fffbe3'; c.beginPath(); c.arc(x + 16, y - 11, 5, 0, Math.PI * 2); c.fill();
+      segment(c, { x: x + 16, y: y - 25 }, { x: x + 16, y: y + 3 }, '#fffbe3', 2);
+      segment(c, { x: x + 2, y: y - 11 }, { x: x + 30, y: y - 11 }, '#fffbe3', 2);
+    }
+  }
+}

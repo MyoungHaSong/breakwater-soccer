@@ -21,13 +21,13 @@ export function recoverOrSaveBall(match) {
       if (p.team === 0) {
         match.chain++;
         if (b.passOrigin) {
-          match.links.push({ from: b.passOrigin, to: { x: p.x, y: p.y }, life: 5 });
+          match.links.push({ from: b.passOrigin, to: { x: p.x, y: p.y }, life: 12, number: match.chain });
           if (match.links.length > 3) match.links.shift();
         }
         p.stamina = Math.min(1, p.stamina + .12);
         announce(match, match.chain > 1 ? `${match.chain} PASS MOVE · THE DEFENCE IS OPENING` : 'CLEAN PASS · NOW FIND THE NEXT RUN', 2);
       }
-    } else if (b.lastTouch !== p.team) { match.chain = 0; p.assistedBy = null; }
+    } else if (b.lastTouch !== p.team) { match.chain = 0; match.links = []; p.assistedBy = null; }
     b.owner = p.id; b.lastTouch = p.team; b.passTeam = null;
     b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0;
     p.think = .65;

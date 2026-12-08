@@ -1,5 +1,7 @@
 import { playerState } from '../players/live-state.js';
 import { project } from '../stadium/perspective.js';
+import { closingPresser } from '../fx/press-ball-carrier.js';
+import { passChainMarkers } from '../fx/pass-chain-arrows.js';
 
 export function layoutPlayerLabels(match, measure) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.isReplay) return [];
@@ -13,6 +15,9 @@ export function layoutPlayerLabels(match, measure) {
   const players = nearBall.sort((a, b) => Number(focus.has(b.id)) - Number(focus.has(a.id)));
   const actors = players.map(p => project(p.x, p.y));
   const ball = project(match.ball.x, match.ball.y, match.ball.z);
+  const pressure = closingPresser(match);
+  const presser = pressure ? project(pressure.p.x, pressure.p.y) : null;
+  const markers = passChainMarkers(match);
   for (const p of players) {
     const anchor = project(p.x, p.y), state = focus.has(p.id) ? playerState(p, match) : null;
     const title = `${p.name} #${p.number}${p.booked ? ' YC' : ''}`;
@@ -21,7 +26,9 @@ export function layoutPlayerLabels(match, measure) {
     let best = null;
     for (let y = 164; y + height <= 502; y += 12) for (let x = 8; x + width <= 952; x += 12) {
       if (boxes.some(b => x < b.x + b.w + 14 && x + width + 14 > b.x && y < b.y + b.h + 14 && y + height + 14 > b.y)) continue;
-      if (actors.some(a => a.x + 19 > x && a.x - 19 < x + width && a.y + 6 > y && a.y - 50 < y + height)) continue;
+      if (actors.some(a => a.x + 19 > x && a.x - 19 < x + width && a.y + 18 > y && a.y - 50 < y + height)) continue;
+      if (presser && presser.x + 36 > x && presser.x - 36 < x + width && presser.y + 43 > y && presser.y + 22 < y + height) continue;
+      if (markers.some(a => a.x + 17 > x && a.x - 17 < x + width && a.y + 17 > y && a.y - 17 < y + height)) continue;
       if (ball.x + 18 > x && ball.x - 18 < x + width && ball.y + 18 > y && ball.y - 18 < y + height) continue;
       const score = (x + width / 2 - anchor.x) ** 2 + (y - anchor.y - 12) ** 2;
       if (!best || score < best.score) best = { x, y, score };

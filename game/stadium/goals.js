@@ -4,7 +4,8 @@ import { polygon, segment } from './geometry.js';
 export function drawGoals(c, match) {
   for (const right of [false, true]) {
     const x = right ? 860 : 100, back = right ? 889 : 71;
-    const bulge = match.freeze > 0 && match.restartTeam === (right ? 1 : 0) ? Math.sin(match.freeze * 24) * 3 : 0;
+    const bulge = match.freeze > 0 && (match.ball.x > 480) === right
+      ? (right ? 1 : -1) * (6 + Math.sin(match.freeze * 24) * 3) : 0;
     const a = project(x, 276), b = project(x, 374), at = project(x, 276, 35), bt = project(x, 374, 35);
     const ba = project(back + bulge, 276), bb = project(back + bulge, 374), bat = project(back + bulge, 276, 27), bbt = project(back + bulge, 374, 27);
     polygon(c, [a, b, bb, ba], '#071c2844');

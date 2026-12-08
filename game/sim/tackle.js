@@ -19,7 +19,7 @@ export function pressAndTackle(match, input, dt) {
         }
         match.ball.owner = defender.id;
         match.ball.lastTouch = defender.team;
-        match.chain = 0; match.charge = 0;
+        match.chain = 0; match.links = []; match.charge = 0;
         defender.tackles++; defender.assistedBy = null;
         owner.cooldown = .8; defender.cooldown = .4; defender.challenge = 0;
         if (defender.team === 0) match.active = defender.id;

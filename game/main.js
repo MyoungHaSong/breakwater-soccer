@@ -38,7 +38,7 @@ function newMatch(continueCup = false) {
   const round = cup?.results.length ?? 0;
   match = createMatch(712 + round * 97 + selectedClub * 13, {
     club: selectedClub, opponent: cup ? cup.opponents[round] : (selectedClub + 1) % 4,
-    competition: cup ? `FERRY CUP ${round + 1}/3 · TARGET 7PTS` : 'LAST FERRY · 90 SECOND DERBY', cup
+    competition: cup ? `FERRY CUP ${round + 1}/3 · TARGET 7PTS` : 'FERRY DERBY · 2 × 45s', cup
   });
   if (selectedMode === 'penalty') match.shootout = createShootout();
   match.shape[0] = selectedShape;
@@ -144,6 +144,7 @@ window.addEventListener('keydown', event => {
   else if (event.code === 'KeyE') makePass(true);
   else if (event.code === 'KeyH' && ['ended', 'lineup', 'paused'].includes(match.mode)) showClubhouse();
   else if (event.code === 'KeyR' && match.freeze > 0 && match.replay.playback) match.freeze = .01;
+  else if (event.code === 'KeyR' && ['lineup', 'ended'].includes(match.mode)) match.showDetails = !match.showDetails;
   else if (event.code === 'KeyQ' && match.mode === 'playing') {
     const styles = ['lift', 'chip', 'curl'];
     match.shotStyle = styles[(styles.indexOf(match.shotStyle) + 1) % styles.length];
