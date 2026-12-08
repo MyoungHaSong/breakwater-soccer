@@ -21,6 +21,8 @@ import { stepShootout } from '../game/sim/penalty-tick.js';
 import { replayView } from '../game/fx/replay-view.js';
 import { matchHonours } from '../game/ui/honours.js';
 import { layoutPlayerLabels } from '../game/ui/player-labels.js';
+import { crossedBoundary, boundaryDecision } from '../game/rules/boundary.js';
+import { takeRestart } from '../game/rules/restarts.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -103,13 +105,17 @@ test('stamina is spent by sprint and recharged at rest', () => {
   frames(m, 120);
   assert.ok(m.players[0].stamina > spent);
 });
-test('both goals count low crossing balls but not crossbar shots', () => {
+test('both goals count low crossing balls and high misses leave play without bouncing', () => {
   for (const side of [-1, 1]) {
+    const m = live();
     const b = { x: side === 1 ? 859 : 101, y: 325, z: 10, vx: side * 400, vy: 0, vz: 0, lock: 0, spin: 0 };
-    assert.equal(advanceBall(b, 1 / 120), side === 1 ? 0 : 1);
+    let before = { ...b };
+    advanceBall(b, 1 / 120);
+    assert.deepEqual(boundaryDecision(m, crossedBoundary(before, b)), { kind: 'GOAL', team: side === 1 ? 0 : 1 });
     b.x = side === 1 ? 859 : 101; b.z = 60; b.vx = side * 400;
-    assert.equal(advanceBall(b, 1 / 120), -1);
-    assert.ok(b.vx * side < 0);
+    before = { ...b }; advanceBall(b, 1 / 120);
+    assert.notEqual(boundaryDecision(m, crossedBoundary(before, b)).kind, 'GOAL');
+    assert.ok(b.vx * side > 0, 'no invisible pitch walls');
   }
 });
 test('goal freezes play, celebrates and gives opponents kickoff', () => {
@@ -216,6 +222,7 @@ test('three whole matches stay finite and finish with active opponents', () => {
   for (const seed of [1, 5, 17]) {
     const m = createMatch(seed); startMatch(m);
     for (let i = 0; i < 18000 && m.mode !== 'ended'; i++) {
+      if (m.restart?.team === 0) takeRestart(m);
       if (i % 90 === 0 && m.ball.owner === m.active) shootBall(m, .5);
       stepMatch(m, {}, 1 / 120);
       assert.ok(Number.isFinite(m.ball.x + m.ball.y));

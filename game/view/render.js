@@ -13,6 +13,7 @@ import { drawPenalty } from './penalty-camera.js';
 import { drawPlayerLabels } from '../ui/player-labels.js';
 import { drawScouting } from '../ui/scouting.js';
 import { drawMatchReport } from '../ui/match-report.js';
+import { drawRestart } from '../ui/restart-banner.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -36,6 +37,7 @@ export function createRenderer(canvas) {
     drawPlayerLabels(ctx, match);
     drawCelebration(ctx, match);
     drawScoreboard(ctx, match);
+    drawRestart(ctx, match);
     drawControls(ctx, match);
   };
 }

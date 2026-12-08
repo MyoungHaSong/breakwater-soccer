@@ -11,6 +11,8 @@ import { advanceBall } from './ball-flight.js';
 import { moveTeamAI } from '../ai/team-shape.js';
 import { chooseAIAction } from '../ai/decisions.js';
 import { recordFrame } from '../fx/replay-record.js';
+import { crossedBoundary, boundaryDecision } from '../rules/boundary.js';
+import { beginRestart, stepRestart } from '../rules/restarts.js';
 
 export function stepMatch(match, input, dt) {
   if (match.mode !== 'playing') return;
@@ -26,6 +28,7 @@ export function stepMatch(match, input, dt) {
     if (match.freeze <= 0) resetKickoff(match, match.restartTeam);
     return;
   }
+  if (match.restart) { stepRestart(match, input, dt); return; }
   match.time = Math.max(0, match.time - dt);
   if (match.time === 0) { match.mode = 'ended'; match.charge = 0; match.events.push('whistle'); return; }
   const active = match.players[match.active];
@@ -47,6 +50,7 @@ export function stepMatch(match, input, dt) {
   pressAndTackle(match, input, dt);
   if (input.shooting && match.ball.owner === match.active) match.charge = Math.min(1, match.charge + dt * 1.25);
   const b = match.ball;
+  const before = { x: b.x, y: b.y, z: b.z };
   if (b.owner >= 0) {
     const p = match.players[b.owner];
     match.possession[p.team] += dt;
@@ -54,10 +58,16 @@ export function stepMatch(match, input, dt) {
     b.z = Math.abs(Math.sin(p.stride)) * 1.5; b.vx = 0; b.vy = 0;
     b.spin += Math.hypot(p.vx, p.vy) * dt * .04;
   } else {
-    const scored = advanceBall(b, dt);
-    if (scored >= 0) { scoreGoal(match, scored); return; }
-    recoverOrSaveBall(match);
+    advanceBall(b, dt);
   }
+  const crossing = crossedBoundary(before, b);
+  if (crossing) {
+    const decision = boundaryDecision(match, crossing);
+    if (decision.kind === 'GOAL') scoreGoal(match, decision.team);
+    else beginRestart(match, decision);
+    return;
+  }
+  recoverOrSaveBall(match);
   b.trail.push({ x: b.x, y: b.y, z: b.z });
   if (b.trail.length > 45) b.trail.shift();
   recordFrame(match, dt);

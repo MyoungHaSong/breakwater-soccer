@@ -13,6 +13,15 @@ export function drawControls(c, match) {
     text(c, status, 480, 580, 60, C.cream, 'center');
     return;
   }
+  if (match.restart) {
+    const r = match.restart, taker = match.players[r.taker];
+    c.fillStyle = '#092631f5'; c.fillRect(0, 517, 960, 83);
+    text(c, `${taker.name} #${taker.number} · ${r.kind}`, 20, 544, 24, C.gold);
+    const hint = r.age < 1.2 ? 'REFEREE SETTING THE PLAYERS…' : r.team === 1 ? 'OPPONENT RESTART · GET READY TO PRESS'
+      : r.kind === 'THROW-IN' ? 'J / RIGHT CLICK: THROW TO TEAMMATE' : 'J PASS · AIM + HOLD / RELEASE K: SHOOT';
+    text(c, hint, 20, 578, 24, C.cream);
+    return;
+  }
   const p = match.players[match.active];
   c.fillStyle = '#25444a'; c.fillRect(20, 523, 170, 16);
   c.fillStyle = p.stamina < .25 ? C.coral : C.aqua; c.fillRect(20, 523, 170 * p.stamina, 16);

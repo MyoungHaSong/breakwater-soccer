@@ -5,7 +5,7 @@ import { strikeBall } from './strike.js';
 import { bestPassTarget } from '../ai/pass-selection.js';
 
 export function passBall(match, from = match.players[match.active], receiver = null, through = false) {
-  if (match.mode !== 'playing' || match.freeze > 0 || match.ball.owner !== from.id) return false;
+  if (match.mode !== 'playing' || match.freeze > 0 || match.restart || match.ball.owner !== from.id) return false;
   receiver ??= bestPassTarget(match, from);
   if (!receiver) return false;
   const direction = from.team === 0 ? 1 : -1;

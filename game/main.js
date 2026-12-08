@@ -16,6 +16,7 @@ import { createShootout } from './modes/penalties.js';
 import { stepShootout } from './sim/penalty-tick.js';
 import { releasePenalty } from './sim/penalty-kick.js';
 import { divePenalty } from './players/penalty-dive.js';
+import { takeRestart } from './rules/restarts.js';
 
 const canvas = document.querySelector('#pitch');
 const render = createRenderer(canvas);
@@ -97,6 +98,10 @@ function toggleSound() {
 
 function releaseShot() {
   if (match.shootout) { releasePenalty(match); return; }
+  if (match.restart) {
+    if (match.restart.team === 0) takeRestart(match, true, mouseAim, Math.max(.18, match.charge));
+    match.charge = 0; return;
+  }
   const p = match.players[match.active];
   let target = mouseAim;
   if (!target && (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('ArrowDown') || keys.has('KeyS'))) {
@@ -108,6 +113,10 @@ function releaseShot() {
 
 function makePass(through = false) {
   if (match.shootout) return;
+  if (match.restart) {
+    if (match.restart.team === 0) takeRestart(match, false, mouseAim);
+    return;
+  }
   const p = match.players[match.active];
   passBall(match, p, bestPassTarget(match, p, mouseAim), through);
   match.charge = 0;

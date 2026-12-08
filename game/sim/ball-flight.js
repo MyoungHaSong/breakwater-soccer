@@ -1,6 +1,3 @@
-import { FIELD } from './field.js';
-import { clamp } from './math.js';
-
 export function advanceBall(ball, dt) {
   if (ball.curve && ball.z > 0) {
     const angle = ball.curve * dt, vx = ball.vx;
@@ -22,15 +19,4 @@ export function advanceBall(ball, dt) {
   }
   ball.spin += Math.hypot(ball.vx, ball.vy) * dt * .05;
   ball.lock = Math.max(0, ball.lock - dt);
-  if (ball.y < FIELD.top + 5 || ball.y > FIELD.bottom - 5) {
-    ball.y = clamp(ball.y, FIELD.top + 5, FIELD.bottom - 5);
-    ball.vy *= -.7;
-  }
-  if (ball.x < FIELD.left || ball.x > FIELD.right) {
-    const mouth = ball.y > FIELD.goalTop + 5 && ball.y < FIELD.goalBottom - 5;
-    if (mouth && ball.z < 42) return ball.x > FIELD.right ? 0 : 1;
-    ball.x = clamp(ball.x, FIELD.left, FIELD.right);
-    ball.vx *= -.7;
-  }
-  return -1;
 }

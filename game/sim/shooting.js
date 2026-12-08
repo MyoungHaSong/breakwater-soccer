@@ -4,7 +4,7 @@ import { clamp } from './math.js';
 import { strikeBall } from './strike.js';
 
 export function shootBall(match, power = .5, target = null, from = match.players[match.active], style = match.shotStyle) {
-  if (match.mode !== 'playing' || match.freeze > 0 || match.ball.owner !== from.id) return false;
+  if (match.mode !== 'playing' || match.freeze > 0 || match.restart || match.ball.owner !== from.id) return false;
   const goalX = from.team === 0 ? FIELD.right + 26 : FIELD.left - 26;
   const keeper = match.players.find(p => p.keeper && p.team !== from.team);
   target ??= { x: goalX, y: keeper.y >= FIELD.cy ? FIELD.goalTop + 19 : FIELD.goalBottom - 19 };
