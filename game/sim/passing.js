@@ -15,7 +15,9 @@ export function passBall(match, from = match.players[match.active], receiver = n
   const destination = through
     ? { x: clamp(receiver.x + direction * 85, FIELD.left + 20, FIELD.right - 20), y: receiver.y }
     : { x: receiver.x + receiver.vx * travel * .4, y: receiver.y + receiver.vy * travel * .4 };
+  const approach = [...match.ball.carryPath, { x: from.x, y: from.y }];
   strikeBall(match.ball, from, destination, through ? 430 : 365, 0);
+  match.ball.passApproach = approach;
   match.lastRelease = { player: from.id, at: match.elapsed };
   match.ball.passTeam = from.team;
   match.ball.receiver = receiver.id;

@@ -15,8 +15,9 @@ export function shootBall(match, power = .5, target = null, from = match.players
   const speed = style === 'chip' ? 310 + strength * 100 : 360 + strength * 230;
   const bonus = combinationShotBonus(match, from.team);
   const contributors = bonus > 0 ? match.combinations[from.team].players.length : 1;
+  const carryPath = [...match.ball.carryPath, { x: from.x, y: from.y }];
   strikeBall(match.ball, from, target, speed * (1 + bonus), lift * (1 + bonus / 2));
-  match.ball.shot = { bonus, contributors, speed: speed * (1 + bonus), style };
+  match.ball.shot = { bonus, contributors, speed: speed * (1 + bonus), style, carryPath };
   match.combinations[from.team] = createCombination();
   match.lastRelease = { player: from.id, at: match.elapsed };
   match.ball.curve = style === 'curl' ? (target.y >= from.y ? -1 : 1) * .55 : 0;

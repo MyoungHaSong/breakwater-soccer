@@ -39,5 +39,5 @@ export function placeRestart(match, restart) {
   else match.active = match.players.filter(p => p.team === 0 && !p.keeper)
     .sort((a, b) => distance(a, taker) - distance(b, taker))[0].id;
   match.ball = { x: restart.x, y: restart.y, z: 0, vx: 0, vy: 0, vz: 0,
-    owner: taker.id, lastTouch: taker.team, lastPlayer: taker.id, spin: 0, lock: 0, trail: [] };
+    owner: taker.id, lastTouch: taker.team, lastPlayer: taker.id, spin: 0, lock: 0, trail: [], carryPath: [] };
 }

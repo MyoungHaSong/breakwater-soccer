@@ -25,6 +25,15 @@ export function combinationShotBonus(match, team) {
   return move.until >= match.elapsed ? Math.min(3, Math.max(0, move.players.length - 1)) * .06 : 0;
 }
 
+export function recordCarriedBallPath(ball, player) {
+  const path = ball.carryPath;
+  const last = path.at(-1);
+  if (!last || distance(last, player) >= 10) {
+    path.push({ x: player.x, y: player.y });
+    if (path.length > 96) path.shift();
+  }
+}
+
 export function startGiveAndGoRun(match, passer, receiver) {
   if (passer.keeper) return;
   const dir = attackDirection(match, passer.team);

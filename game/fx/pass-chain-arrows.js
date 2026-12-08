@@ -29,6 +29,7 @@ export function drawNumberedPassChain(c, match) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.isReplay) return;
   c.save();
   const markers = passChainMarkers(match);
+  for (const link of match.links.slice(1)) drawCarryRoute(c, link.approach);
   for (const { link, a, b, x, y, onLine } of markers) {
     c.globalAlpha = Math.min(.9, link.life / 2);
     arrow(c, a, b, '#ffe09e', 4);
@@ -36,9 +37,7 @@ export function drawNumberedPassChain(c, match) {
   }
   const last = match.links.at(-1), shooter = match.players[match.ball.lastPlayer];
   if (last && shooter?.team === 0 && match.ball.owner < 0 && match.ball.passTeam == null) {
-    c.setLineDash([8, 6]);
-    line(c, project(last.to.x, last.to.y), project(shooter.x, shooter.y), '#ffe09eaa', 3);
-    c.setLineDash([]);
+    drawCarryRoute(c, match.ball.shot?.carryPath);
   }
   for (const { link, x, y } of markers) {
     c.globalAlpha = Math.min(.9, link.life / 2);
@@ -72,4 +71,14 @@ export function drawNumberedPassChain(c, match) {
       arrow(c, p, { x: p.x + (b.x - p.x) / length * 35, y: p.y + (b.y - p.y) / length * 35 }, '#ffd698', 3);
     }
   }
+}
+
+function drawCarryRoute(c, path) {
+  if (!path || path.length < 2) return;
+  c.save(); c.beginPath();
+  for (const [i, point] of path.entries()) {
+    const p = project(point.x, point.y);
+    if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+  }
+  c.setLineDash([8, 7]); c.strokeStyle = '#ffe09e99'; c.lineWidth = 3; c.stroke(); c.restore();
 }

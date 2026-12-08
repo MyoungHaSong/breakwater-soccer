@@ -14,6 +14,7 @@ import { recordFrame } from '../fx/replay-record.js';
 import { crossedBoundary, boundaryDecision } from '../rules/boundary.js';
 import { beginRestart, stepRestart } from '../rules/restarts.js';
 import { advanceMatchClock } from '../rules/halves.js';
+import { recordCarriedBallPath } from './combination-play.js';
 
 export function stepMatch(match, input, dt) {
   if (match.mode !== 'playing') return;
@@ -54,6 +55,7 @@ export function stepMatch(match, input, dt) {
   const before = { x: b.x, y: b.y, z: b.z };
   if (b.owner >= 0) {
     const p = match.players[b.owner];
+    recordCarriedBallPath(b, p);
     match.possession[p.team] += dt;
     b.x = p.x + p.faceX * 17; b.y = p.y + p.faceY * 17;
     b.z = Math.abs(Math.sin(p.stride)) * 1.5; b.vx = 0; b.vy = 0;

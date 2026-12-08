@@ -20,6 +20,7 @@ export function pressAndTackle(match, input, dt) {
         }
         match.ball.owner = defender.id;
         match.ball.lastTouch = defender.team;
+        match.ball.carryPath = [{ x: defender.x, y: defender.y }];
         match.chain = 0; match.links = []; match.charge = 0;
         clearCombinationPlay(match);
         defender.tackles++; defender.assistedBy = null;

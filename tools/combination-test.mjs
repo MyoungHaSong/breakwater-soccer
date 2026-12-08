@@ -5,11 +5,12 @@ import { passBall } from '../game/sim/passing.js';
 import { shootBall } from '../game/sim/shooting.js';
 import { advanceBall } from '../game/sim/ball-flight.js';
 import { recoverOrSaveBall } from '../game/sim/reception.js';
-import { combinationShotBonus, giveAndGoTarget, startGiveAndGoRun } from '../game/sim/combination-play.js';
+import { combinationShotBonus, giveAndGoTarget, startGiveAndGoRun, recordCarriedBallPath } from '../game/sim/combination-play.js';
 import { moveTeamAI } from '../game/ai/team-shape.js';
 import { beginRestart } from '../game/rules/restarts.js';
 import { resetKickoff } from '../game/sim/reset-kickoff.js';
 import { predictShotFlight } from '../game/fx/shot-flight-guide.js';
+import { recordFrame } from '../game/fx/replay-record.js';
 
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('PASS ' + name); }
@@ -112,5 +113,21 @@ test('flight guide uses the real integrator, is bounded and never mutates live s
   assert.ok(points.some(p => p.z > 10));
   m.ball.owner = 0; assert.deepEqual(predictShotFlight(m.ball), []);
   passBall(m); assert.equal(m.ball.shot, null); assert.deepEqual(predictShotFlight(m.ball), []);
+});
+test('carried routes are sampled, bounded and snapshotted rather than invented straight lines', () => {
+  const m = live(), p = m.players[0];
+  recordCarriedBallPath(m.ball, p);
+  p.x += 3; recordCarriedBallPath(m.ball, p);
+  assert.equal(m.ball.carryPath.length, 1, 'sub-ten-unit movement does not allocate another point');
+  p.y += 15; recordCarriedBallPath(m.ball, p);
+  recordFrame(m, .04);
+  const frozen = JSON.stringify(m.replay.frames[0].ball.carryPath);
+  for (let i = 0; i < 150; i++) { p.x += 11; recordCarriedBallPath(m.ball, p); }
+  assert.equal(m.ball.carryPath.length, 96);
+  assert.equal(JSON.stringify(m.replay.frames[0].ball.carryPath), frozen);
+  const carry = [...m.ball.carryPath, { x: p.x, y: p.y }];
+  shootBall(m, .6, { x: p.x + 100, y: p.y });
+  assert.deepEqual(m.ball.shot.carryPath, carry);
+  assert.deepEqual(m.ball.carryPath, []);
 });
 console.log(`${passed} combination tests passed`);
