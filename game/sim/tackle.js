@@ -1,7 +1,9 @@
 import { announce } from '../ui/commentary.js';
 import { distance } from './math.js';
+import { behindChallenge, awardFoul, checkLateChallenge } from '../rules/fouls.js';
 
 export function pressAndTackle(match, input, dt) {
+  if (checkLateChallenge(match, input)) return;
   const owner = match.players[match.ball.owner];
   if (!owner || owner.keeper || owner.cooldown > 0) return;
   for (const defender of match.players) {
@@ -11,6 +13,10 @@ export function pressAndTackle(match, input, dt) {
     if (d < (pressing ? 29 : 25)) {
       defender.challenge = (defender.challenge ?? 0) + dt;
       if (defender.challenge > (pressing ? .32 : .55)) {
+        if (pressing && behindChallenge(owner, defender)) {
+          awardFoul(match, owner, defender, 'TACKLE FROM BEHIND');
+          return;
+        }
         match.ball.owner = defender.id;
         match.ball.lastTouch = defender.team;
         match.chain = 0; match.charge = 0;

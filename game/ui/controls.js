@@ -16,7 +16,10 @@ export function drawControls(c, match) {
   if (match.restart) {
     const r = match.restart, taker = match.players[r.taker];
     c.fillStyle = '#092631f5'; c.fillRect(0, 517, 960, 83);
-    text(c, `${taker.name} #${taker.number} · ${r.kind}`, 20, 544, 24, C.gold);
+    const heading = r.offender != null
+      ? `YELLOW: ${match.players[r.offender].name} · ${r.reason}`
+      : `${taker.name} #${taker.number} · ${r.kind}`;
+    text(c, heading, 20, 544, 24, C.gold);
     const hint = r.age < 1.2 ? 'REFEREE SETTING THE PLAYERS…' : r.team === 1 ? 'OPPONENT RESTART · GET READY TO PRESS'
       : r.kind === 'THROW-IN' ? 'J / RIGHT CLICK: THROW TO TEAMMATE' : 'J PASS · AIM + HOLD / RELEASE K: SHOOT';
     text(c, hint, 20, 578, 24, C.cream);

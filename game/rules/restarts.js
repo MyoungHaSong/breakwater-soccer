@@ -6,6 +6,7 @@ import { placeRestart } from './restart-positions.js';
 
 export function beginRestart(match, decision) {
   match.restart = { ...decision, age: 0 };
+  match.lastRelease = null;
   match.charge = 0; match.chain = 0; match.links = [];
   match.replay.frames = []; match.replay.playback = null;
   match.restartCounts[decision.kind] = (match.restartCounts[decision.kind] ?? 0) + 1;

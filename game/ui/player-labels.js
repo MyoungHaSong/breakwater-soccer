@@ -15,7 +15,7 @@ export function layoutPlayerLabels(match, measure) {
   const ball = project(match.ball.x, match.ball.y, match.ball.z);
   for (const p of players) {
     const anchor = project(p.x, p.y), state = focus.has(p.id) ? playerState(p, match) : null;
-    const title = `${p.name} #${p.number}`;
+    const title = `${p.name} #${p.number}${p.booked ? ' YC' : ''}`;
     const width = Math.max(measure(title), state ? measure(state) : 0) + 16;
     const height = state ? 46 : 26;
     let best = null;
@@ -27,7 +27,7 @@ export function layoutPlayerLabels(match, measure) {
       if (!best || score < best.score) best = { x, y, score };
     }
     const { x, y } = best;
-    boxes.push({ x, y, w: width, h: height, anchor, title, state, id: p.id, team: p.team });
+    boxes.push({ x, y, w: width, h: height, anchor, title, state, id: p.id, team: p.team, booked: p.booked });
   }
   return boxes;
 }
@@ -43,7 +43,7 @@ export function drawPlayerLabels(c, match) {
   }
   for (const b of boxes) {
     c.fillStyle = '#082630f5'; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 4); c.fill();
-    c.textAlign = 'center'; c.fillStyle = match.clubs[b.team].color; c.fillText(b.title, b.x + b.w / 2, b.y + 20);
+    c.textAlign = 'center'; c.fillStyle = b.booked ? '#ffe08c' : match.clubs[b.team].color; c.fillText(b.title, b.x + b.w / 2, b.y + 20);
     if (b.state) { c.fillStyle = '#f5efd8'; c.fillText(b.state, b.x + b.w / 2, b.y + 41); }
   }
 }

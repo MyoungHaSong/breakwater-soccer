@@ -10,6 +10,8 @@ import { beginRestart, takeRestart } from '../game/rules/restarts.js';
 import { resumeSecondHalf } from '../game/rules/halves.js';
 import { moveTeamAI } from '../game/ai/team-shape.js';
 import { chooseAIAction } from '../game/ai/decisions.js';
+import { pressAndTackle } from '../game/sim/tackle.js';
+import { behindChallenge } from '../game/rules/fouls.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -100,5 +102,47 @@ test('second-half shooting, through runs, AI and goal attribution all reverse', 
   const action = chooseAIAction(m, .1); assert.equal(action.kind, 'shot'); assert.ok(action.target.x > 860);
   Object.assign(m.ball, { owner: -1, x: 102, y: 305, z: 0, vx: -500, vy: 0, vz: 0, lock: .2, lastPlayer: 0 });
   frames(m, 1); assert.deepEqual(m.score, [1, 0]); assert.equal(m.restartTeam, 1);
+});
+test('front tackles win possession but tackles from behind book the offender and award a free kick', () => {
+  for (const behind of [false, true]) {
+    const m = live(), owner = m.players[5], defender = m.players[0];
+    Object.assign(owner, { x: 500, y: 325, faceX: -1, faceY: 0, cooldown: 0 });
+    Object.assign(defender, { x: behind ? 525 : 475, y: 325, cooldown: 0, challenge: .33 });
+    m.ball.owner = owner.id;
+    assert.equal(behindChallenge(owner, defender), behind);
+    pressAndTackle(m, { press: true }, .01);
+    if (behind) {
+      assert.equal(m.restart.kind, 'FREE KICK'); assert.equal(m.restart.team, 1);
+      assert.equal(defender.booked, true); assert.equal(defender.tackles, 0);
+      assert.equal(m.fouls[0], 1); assert.match(m.message, /YELLOW.*TACKLE FROM BEHIND/);
+      frames(m, 260); assert.equal(m.restart, null); assert.equal(m.ball.lastTouch, 1);
+    } else {
+      assert.equal(m.restart, null); assert.equal(m.ball.owner, defender.id); assert.equal(defender.booked, false);
+      assert.equal(defender.tackles, 1);
+    }
+  }
+});
+test('late contact after release is a foul but non-pressing or expired contact is not', () => {
+  for (const [age, pressing, expected] of [[.1, true, true], [.3, true, false], [.1, false, false]]) {
+    const m = live(), passer = m.players[5], defender = m.players[0];
+    Object.assign(passer, { x: 500, y: 325 });
+    Object.assign(defender, { x: 520, y: 325, cooldown: 0, challenge: .2 });
+    m.ball.owner = -1; m.lastRelease = { player: 5, at: m.elapsed - age };
+    pressAndTackle(m, { press: pressing }, .01);
+    assert.equal(Boolean(m.restart), expected);
+    if (expected) {
+      assert.match(m.message, /LATE CHALLENGE/); assert.equal(m.players[0].booked, true);
+      const count = m.fouls[0]; frames(m, 10); assert.equal(m.fouls[0], count);
+    }
+  }
+});
+test('human free kick can shoot after whistle and bookings persist through halftime', () => {
+  const m = live(), victim = m.players[0], defender = m.players[5];
+  Object.assign(victim, { x: 650, y: 325, faceX: 1, faceY: 0, cooldown: 0 });
+  Object.assign(defender, { x: 625, y: 325, cooldown: 0, challenge: .33 });
+  pressAndTackle(m, {}, .01); assert.equal(m.restart.team, 0);
+  frames(m, 150); assert.equal(takeRestart(m, true, { x: 886, y: 295 }, .8), true);
+  assert.equal(m.shots[0], 1); assert.ok(m.ball.vx > 0);
+  m.mode = 'halftime'; resumeSecondHalf(m); assert.equal(defender.booked, true); assert.equal(defender.fouls, 1);
 });
 console.log(`${passed} rules tests passed`);

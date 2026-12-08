@@ -15,6 +15,7 @@ export function passBall(match, from = match.players[match.active], receiver = n
     ? { x: clamp(receiver.x + direction * 85, FIELD.left + 20, FIELD.right - 20), y: receiver.y }
     : { x: receiver.x + receiver.vx * travel * .4, y: receiver.y + receiver.vy * travel * .4 };
   strikeBall(match.ball, from, destination, through ? 430 : 365, 0);
+  match.lastRelease = { player: from.id, at: match.elapsed };
   match.ball.passTeam = from.team;
   match.ball.receiver = receiver.id;
   match.ball.passOrigin = { x: from.x, y: from.y };

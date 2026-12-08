@@ -2,6 +2,7 @@ import { attackDirection } from '../rules/ends.js';
 
 export function resetKickoff(match, team) {
   match.restart = null;
+  match.lastRelease = null;
   for (const p of match.players) {
     p.x = p.homeX; p.y = p.homeY; p.cooldown = .4;
     p.faceX = attackDirection(match, p.team); p.faceY = 0; p.think = .9;

@@ -13,6 +13,7 @@ export function shootBall(match, power = .5, target = null, from = match.players
   const lift = style === 'chip' ? 160 + strength * 35 : 80 + strength * 65;
   const speed = style === 'chip' ? 310 + strength * 100 : 360 + strength * 230;
   strikeBall(match.ball, from, target, speed, lift);
+  match.lastRelease = { player: from.id, at: match.elapsed };
   match.ball.curve = style === 'curl' ? (target.y >= from.y ? -1 : 1) * .55 : 0;
   match.ball.shotStyle = style;
   match.ball.passTeam = null;

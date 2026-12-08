@@ -27,6 +27,10 @@ export function placeRestart(match, restart) {
       const slot = defendingSlot++;
       p.x = restart.x + dir * (restart.kind === 'CORNER' ? -55 - slot * 60 : 150 + slot * 45);
       p.y = FIELD.cy + (slot - 1.5) * 60;
+      if (restart.kind === 'FREE KICK' && slot < 2) {
+        p.x = restart.x + dir * 85;
+        p.y = restart.y + (slot === 0 ? -20 : 20);
+      }
     }
     p.x = clamp(p.x, FIELD.left + 35, FIELD.right - 35);
     p.y = clamp(p.y, FIELD.top + 30, FIELD.bottom - 30);

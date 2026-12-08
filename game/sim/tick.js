@@ -48,6 +48,7 @@ export function stepMatch(match, input, dt) {
   if (action?.kind === 'pass') passBall(match, action.player, action.receiver, action.through);
   if (action?.kind === 'shot') shootBall(match, .6, action.target, action.player, action.style);
   pressAndTackle(match, input, dt);
+  if (match.restart) return;
   if (input.shooting && match.ball.owner === match.active) match.charge = Math.min(1, match.charge + dt * 1.25);
   const b = match.ball;
   const before = { x: b.x, y: b.y, z: b.z };
