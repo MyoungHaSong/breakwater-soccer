@@ -19,7 +19,9 @@ shadows, reacting terraces and deforming goal nets. Live passing lanes highlight
 the recommended receiver; pressing and shot-charge rings reflect your controls.
 Flight trails follow the simulated ball, including its height above the turf.
 Mouse aim is mapped back through the same perspective used to draw the pitch.
-All ten players carry names, shirt numbers and live movement/marking/stamina states.
+All ten players keep readable name and number tags, separated from bodies and the ball.
+Live movement/marking/stamina detail follows the controlled player and nearby action;
+quieter players keep compact identity tags with leader lines.
 The scouting screen reports the next rival's style and lets you choose a shape.
 The match report rates each of your players from actual goals, assists, completed
 passes, tackles and saves; Player of the Match and the grade are earned, not scripted.
