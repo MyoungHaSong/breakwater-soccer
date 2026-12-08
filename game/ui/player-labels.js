@@ -31,7 +31,7 @@ export function layoutPlayerLabels(match, measure) {
     for (let y = 164; y + height <= 502; y += 12) for (let x = 8; x + width <= 952; x += 12) {
       if (boxes.some(b => x < b.x + b.w + 14 && x + width + 14 > b.x && y < b.y + b.h + 14 && y + height + 14 > b.y)) continue;
       if (actors.some(a => a.x + 19 > x && a.x - 19 < x + width && a.y + 18 > y && a.y - 50 < y + height)) continue;
-      if (presser && presser.x + 36 > x && presser.x - 36 < x + width && presser.y + 43 > y && presser.y + 22 < y + height) continue;
+      if (presser && presser.x + 36 > x && presser.x - 36 < x + width && presser.y + 48 > y && presser.y + 22 < y + height) continue;
       if (markers.some(a => a.x + 17 > x && a.x - 17 < x + width && a.y + 17 > y && a.y - 17 < y + height)) continue;
       if (ball.x + 18 > x && ball.x - 18 < x + width && ball.y + 18 > y && ball.y - 18 < y + height) continue;
       if (groundShadow.x + 19 > x && groundShadow.x - 19 < x + width && groundShadow.y + 12 > y && groundShadow.y - 12 < y + height) continue;

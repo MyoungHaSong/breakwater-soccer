@@ -44,11 +44,11 @@ export function createRenderer(canvas) {
     drawCrowd(ctx, match);
     drawGoals(ctx, match);
     drawNumberedPassChain(ctx, match);
-    drawClosingPressArc(ctx, match);
     drawFlight(ctx, match);
     const actors = match.players.map(p => ({ y: p.y, draw: () => drawFootballer(ctx, p, match) }));
     actors.push({ y: match.ball.y + 1, draw: () => drawBall(ctx, match.ball) });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    drawClosingPressArc(ctx, match);
     drawPlayerLabels(ctx, match);
     drawScoreboard(ctx, match);
     drawRestart(ctx, match);

@@ -185,6 +185,11 @@ try {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
       capturedFlight = true; bestFlight = flightQuality; coverState = m;
+      writeFileSync(resolve(artifacts, 'flight-evidence.json'), JSON.stringify({
+        state: m, closingPresser: closingPresser(m), labels: labelAudits.at(-1),
+        text: legibility.at(-1), problems: [...problems],
+        provenance: 'Unedited browser screenshot after real keyboard/mouse play; no simulation state assigned'
+      }, null, 2));
     }
     if (m.freeze > 0) {
       await hold([]);

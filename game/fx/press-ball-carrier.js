@@ -19,6 +19,8 @@ export function drawClosingPressArc(c, match) {
   c.beginPath(); c.ellipse(a.x, a.y + 3, 25, 15, 0, angle - 1.1, angle + 1.1); c.stroke();
   arrow(c, { x: a.x + Math.cos(angle) * 28, y: a.y + Math.sin(angle) * 18 },
     { x: a.x + Math.cos(angle) * 47, y: a.y + Math.sin(angle) * 33 }, '#ffa37e', 3);
-  text(c, 'PRESS', a.x, a.y + 40, 20, '#ffe5c3', 'center');
+  c.fillStyle = '#092631ee';
+  c.beginPath(); c.roundRect(a.x - 35, a.y + 23, 70, 23, 3); c.fill();
+  text(c, 'PRESS', a.x, a.y + 42, 20, '#ffe5c3', 'center');
   c.restore();
 }
