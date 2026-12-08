@@ -30,9 +30,9 @@ export function drawStadium(c) {
   patch(c, 89, 159, 871, 487, '#193e35');
   for (let i = 0; i < 12; i++) {
     const turf = c.createLinearGradient(0, 170, 0, 495);
-    turf.addColorStop(0, i % 2 ? '#28784e' : '#43965e');
-    turf.addColorStop(.55, i % 2 ? '#2f8953' : '#57a76a');
-    turf.addColorStop(1, i % 2 ? '#1d6142' : '#357e50');
+    turf.addColorStop(0, i % 2 ? '#16753a' : '#39a34b');
+    turf.addColorStop(.55, i % 2 ? '#238c43' : '#4db75b');
+    turf.addColorStop(1, i % 2 ? '#145c32' : '#2c8644');
     patch(c, 100 + i * 760 / 12, 170, 100 + (i + 1) * 760 / 12, 480, turf);
   }
   // Directional mowing texture and local floodlight pools, cached once rather than per frame.
@@ -42,7 +42,7 @@ export function drawStadium(c) {
   }
   for (const [x, y] of [[275, 250], [685, 250]]) {
     const pool = c.createRadialGradient(x, y, 10, x, y, 280);
-    pool.addColorStop(0, '#fff3b83b'); pool.addColorStop(.55, '#e6f8c21c'); pool.addColorStop(1, '#e6f8c200');
+    pool.addColorStop(0, '#fff3b826'); pool.addColorStop(.55, '#e6f8c211'); pool.addColorStop(1, '#e6f8c200');
     patch(c, 100, 170, 860, 480, pool);
   }
   const glow = c.createRadialGradient(480, 315, 135, 480, 315, 445);

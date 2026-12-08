@@ -47,6 +47,6 @@ export function drawControls(c, match) {
       : match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · ${match.chain} PASS MOVE · ${match.cup ? match.cup.points + '/7 PTS' : 'MOST GOALS WINS'}`;
     text(c, status, 215, 541, bonus > 0 ? 26 : 20, bonus > 0 ? C.gold : C.cream, 'left', 900);
   }
-  text(c, 'WASD · J PASS + RUN · E THROUGH · HOLD K SHOOT', 215, 566, 20, '#dce9dc');
+  text(c, 'J PASS + RUN · E THROUGH · HOLD K SHOOT · T VIEW', 215, 566, 20, '#dce9dc');
   text(c, '5v5 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
 }

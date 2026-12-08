@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { project } from '../game/stadium/perspective.js';
 import { closingPresser } from '../game/fx/press-ball-carrier.js';
+import { combinationShotBonus, giveAndGoTarget } from '../game/sim/combination-play.js';
 
 const root = resolve(import.meta.dirname, '..');
 const require = createRequire('/home/choo2/.cache/plannet-stats-visible-verify/node_modules/entry.cjs');
@@ -84,7 +85,8 @@ try {
     return { mode: m.mode, time: m.time, half: m.half, restart: m.restart, restartCounts: m.restartCounts, fouls: m.fouls,
       score: m.score, active: m.active, players: m.players, ball: m.ball,
       freeze: m.freeze, shots: m.shots, passes: m.passes, chain: m.chain, saves: m.saves, charge: m.charge, possession: m.possession,
-      links: m.links, replayFrames: m.replay.playback?.length ?? 0 };
+      links: m.links, combinations: m.combinations, elapsed: m.elapsed,
+      tacticalCamera: m.tacticalCamera, replayFrames: m.replay.playback?.length ?? 0 };
   });
   const legibility = [{ name: 'scouting thumbnail', scale: 256 / 960, minimum: 16, samples: scoutingText }];
   const labelAudits = [];
@@ -136,7 +138,7 @@ try {
     for (const key of wanted) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
   }
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, capturedReplay = false, chargeAge = 0, passDelay = 0;
-  let bestFlight = -Infinity, coverState = null;
+  let bestFlight = -Infinity, coverState = null, capturedGiveAndGo = false;
   const restartCaptures = [], halftimeCaptures = [];
   const decisions = [];
   const cupRounds = [];
@@ -177,10 +179,26 @@ try {
     }
     const dir = m.half === 1 ? 1 : -1;
     const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
-    const flightQuality = (closingPresser(m) ? 500 : 0) + m.ball.z * 3
+    if (!capturedGiveAndGo && m.freeze <= 0 && combinationShotBonus(m, 0) >= .12
+      && m.players.some(p => p.team === 0 && giveAndGoTarget(m, p))) {
+      await hold([]);
+      await page.keyboard.press('t'); await page.clock.runFor(20);
+      const camera = await state();
+      assert.equal(camera.tacticalCamera, true);
+      assert.equal(camera.mode, 'playing', 'the tactical camera is live, not a staged scene');
+      await auditShot('give-and-go thumbnail', 256 / 960);
+      await page.screenshot({ path: resolve(artifacts, 'give-and-go.jpg'), type: 'jpeg', quality: 90 });
+      writeFileSync(resolve(artifacts, 'give-and-go-evidence.json'), JSON.stringify(camera, null, 2));
+      await page.keyboard.press('t'); await page.clock.runFor(20);
+      assert.equal((await state()).tacticalCamera, false);
+      capturedGiveAndGo = true;
+      continue;
+    }
+    const flightQuality = (closingPresser(m) ? 500 : 0) + (m.ball.shot?.bonus ?? 0) * 1000 + m.ball.z * 3
       - Math.abs(attackX - 660) * .2 - Math.abs(m.ball.y - 325) * .2;
     if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0
       && m.chain >= minimumCoverPasses && m.links.length >= minimumCoverPasses
+      && (!cupMode || m.ball.shot?.bonus >= .12)
       && attackX > 560 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
@@ -213,17 +231,20 @@ try {
       const progress = m.half === 1 ? p.x : 960 - p.x;
       const nearestDefender = Math.min(...m.players.filter(q => q.team !== p.team).map(q => Math.hypot(q.x - p.x, q.y - p.y)));
       const requiredPasses = capturedFlight ? 1 : (capturedGoal || m.time > 70 ? minimumCoverPasses : 1);
-      if (m.chain < requiredPasses && (progress > 350 + m.chain * 85 || nearestDefender < 50)) {
+      const move = m.combinations[0];
+      const movePasses = move.until >= m.elapsed ? move.passes : 0;
+      if (movePasses < requiredPasses && (progress > 350 + movePasses * 85 || nearestDefender < 50)) {
         const receivers = m.players.filter(q => q.team === p.team && !q.keeper && q.id !== p.id).map(q => ({
           player: q, value: (q.x - p.x) * dir * .65
             + Math.min(...m.players.filter(d => d.team !== p.team).map(d => Math.hypot(d.x - q.x, d.y - q.y))) * .8
             - Math.hypot(q.x - p.x, q.y - p.y) * .12 - (q.id === m.ball.lastPlayer ? 70 : 0)
+            + (!move.players.includes(q.id) ? 140 : 0)
         })).sort((a, b) => b.value - a.value);
         const aim = project(receivers[0].player.x, receivers[0].player.y);
         await hold([]); await page.mouse.click(aim.x, aim.y, { button: 'right' }); passDelay = tick;
         await page.clock.runFor(700); continue;
       }
-      if (m.chain >= requiredPasses && progress > 560 && p.y > 180 && p.y < 470) {
+      if (movePasses >= requiredPasses && progress > 560 && p.y > 180 && p.y < 470) {
         const keeper = m.players.find(q => q.team === 1 && q.keeper);
         const aim = project(dir > 0 ? 886 : 74, keeper.y >= 325 ? 295 : 355);
         await page.mouse.move(aim.x, aim.y);
@@ -290,6 +311,8 @@ try {
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
   assert.equal(final.mode, 'ended', 'the real 90-second match finishes');
   assert.ok(capturedFlight && capturedGoal, 'both live flight and real goal screenshots were captured');
+  if (cupMode) assert.ok(capturedGiveAndGo && coverState.ball.shot.bonus >= .12,
+    'real completed multi-player combination and live give-and-go are both visible');
   assert.ok(coverState.freeze <= 0, 'cover shows live action rather than the goal overlay');
   assert.ok(final.shots[0] > 0 && final.shots[1] > 0, 'both teams attack');
   assert.ok(final.score[0] > 0, 'keyboard player can beat the goalkeeper');
@@ -336,7 +359,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, cupRounds, restartCaptures, halftimeCaptures, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, cupRounds, restartCaptures, halftimeCaptures, capturedAttack, capturedGoal, capturedFlight, capturedGiveAndGo, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));

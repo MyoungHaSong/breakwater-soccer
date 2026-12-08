@@ -140,6 +140,7 @@ window.addEventListener('keydown', event => {
   else if (event.code === 'Enter' && ['menu', 'lineup', 'ended'].includes(match.mode)) newMatch(match.mode === 'ended');
   else if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
   else if (event.code === 'KeyM') toggleSound();
+  else if (event.code === 'KeyT' && match.mode === 'playing' && !match.shootout) match.tacticalCamera = !match.tacticalCamera;
   else if (event.code === 'KeyJ') makePass();
   else if (event.code === 'KeyE') makePass(true);
   else if (event.code === 'KeyH' && ['ended', 'lineup', 'paused'].includes(match.mode)) showClubhouse();
@@ -243,7 +244,7 @@ function frame(now) {
   }
   for (const event of match.events.splice(0)) sound.play(event);
   if (match.mode === 'ended' && !resultRecorded) { showFullTime(); resultRecorded = true; }
-  document.querySelector('#sound').hidden = match.freeze > 0 || ['ended', 'lineup', 'halftime'].includes(match.mode);
+  document.querySelector('#sound').hidden = match.freeze > 0 || match.tacticalCamera || ['ended', 'lineup', 'halftime'].includes(match.mode);
   render(match);
   requestAnimationFrame(frame);
 }

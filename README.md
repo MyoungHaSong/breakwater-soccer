@@ -19,7 +19,15 @@ shadows, reacting terraces and deforming goal nets. Numbered arrows retain the
 last three completed passes of a move; a closing-pressure arc shows an opponent
 actually approaching the carrier, and every player has live stamina pips.
 Live passing lanes highlight the recommended receiver.
+Passing starts a short give-and-go sprint into space: return the ball before the
+runner tires or the move expires. Each distinct teammate in a completed passing
+move adds 6% to the next shot's pace, up to 18%; lift increases by half that bonus.
+Repeated exchanges between the same two players cannot farm the maximum.
+The benefit expires after six seconds without a completion and is lost on
+turnovers, restarts or shooting. Opponents use the same rule.
 Flight trails follow the simulated ball, including its height above the turf.
+A dotted flight guide advances the actual shot physics, not a guaranteed goal;
+the keeper can still intervene. A vertical marker separates the ball from its shadow.
 Mouse aim is mapped back through the same perspective used to draw the pitch.
 At most five large name/state tags follow the carrier, pass receiver, closing presser
 and both keepers, separated from every body and the ball. All ten live players
@@ -45,6 +53,8 @@ award a free kick and a visible yellow booking.
 
 - **WASD / arrows:** move; **Space:** sprint (uses stamina, recovers when released).
 - **J:** pass to an open teammate; control follows the receiving player.
+- **T:** toggle the live tactical camera: gold completed passes, mint give-and-go
+  runs and the earned shot benefit. Play continues; press T again for the full HUD.
 - **E:** through ball into space. The selected receiver makes a sprinting run
   unless you steer them yourself. Completed passing moves restore some stamina
   and leave a short-lived trace of the actual passes on the turf.
@@ -77,6 +87,8 @@ Source is separated by real responsibility under `sim/`, `players/`, `ai/`,
 `rules/`, `modes/`, `clubs/`, `stadium/`, `fx/`, `ui/`, `view/` and `audio/`. There are no
 external assets or engine dependencies. Run `node tools/match-test.mjs` for
 simulation regressions and `node tools/rules-test.mjs` for restarts, halves and fouls.
+`node tools/combination-test.mjs` checks real receptions, distinct-player bonuses,
+expiry, turnover resets, give-and-go movement and flight-guide physics.
 Browser checks are `tools/playtest.mjs` (add `--cup`), `tools/restart-playtest.mjs`
 and `tools/shootout-test.mjs`, with an artifact directory argument.
 

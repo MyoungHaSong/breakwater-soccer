@@ -19,6 +19,7 @@ import { drawMatchReport } from '../ui/match-report.js';
 import { drawFullTimeAndPlayerOfMatch } from '../ui/full-time-pitch.js';
 import { drawRestart } from '../ui/restart-banner.js';
 import { drawHalftime } from '../ui/halftime-card.js';
+import { drawGiveAndGoCamera } from './give-and-go-camera.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -40,6 +41,9 @@ export function createRenderer(canvas) {
     if (match.shootout) { drawPenalty(ctx, match); return; }
     match = replayView(match);
     if (match.freeze > 0 && !match.isReplay) { drawGoalAndCrowdCelebration(ctx, match); return; }
+    if (match.tacticalCamera && match.mode === 'playing' && !match.restart) {
+      drawGiveAndGoCamera(ctx, match, background); return;
+    }
     ctx.clearRect(0, 0, 960, 600);
     ctx.drawImage(background, 0, 0);
     drawCrowd(ctx, match);
