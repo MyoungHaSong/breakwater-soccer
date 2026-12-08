@@ -20,12 +20,42 @@ import { divePenalty } from '../game/players/penalty-dive.js';
 import { stepShootout } from '../game/sim/penalty-tick.js';
 import { replayView } from '../game/fx/replay-view.js';
 import { matchHonours } from '../game/ui/honours.js';
+import { layoutPlayerLabels } from '../game/ui/player-labels.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
 function live() { const m = createMatch(); startMatch(m); return m; }
 function frames(m, count, input = {}) { for (let i = 0; i < count; i++) stepMatch(m, input, 1 / 120); }
 
+test('clustered labels keep every identity, focus live states and avoid the action', () => {
+  const m = live();
+  const measure = text => text.length * 13;
+  for (const clustered of [false, true]) {
+    if (clustered) for (const p of m.players) { p.x = 600 + p.id * 2; p.y = 300 + p.id * 2; }
+    const before = JSON.stringify(m);
+    const labels = layoutPlayerLabels(m, measure), ball = project(m.ball.x, m.ball.y, m.ball.z);
+    assert.equal(JSON.stringify(m), before, 'label layout does not change match state');
+    assert.equal(new Set(labels.map(b => b.id)).size, 10);
+    assert.ok(labels.filter(b => b.state).length <= 4);
+    assert.ok(labels.find(b => b.id === m.active).state);
+    assert.deepEqual(layoutPlayerLabels(m, measure), labels, 'placement is deterministic');
+    for (const b of labels) {
+      assert.ok(b.x >= 8 && b.x + b.w <= 952 && b.y >= 164 && b.y + b.h <= 502);
+      assert.ok(b.w >= measure(b.title) + 16);
+      for (const other of labels) if (b !== other) {
+        assert.ok(b.x >= other.x + other.w + 14 || b.x + b.w + 14 <= other.x
+          || b.y >= other.y + other.h + 14 || b.y + b.h + 14 <= other.y, 'labels have a visible gutter');
+      }
+      for (const p of m.players) {
+        const a = project(p.x, p.y);
+        assert.ok(a.x + 19 <= b.x || a.x - 19 >= b.x + b.w || a.y + 6 <= b.y || a.y - 50 >= b.y + b.h);
+      }
+      assert.ok(ball.x + 18 <= b.x || ball.x - 18 >= b.x + b.w || ball.y + 18 <= b.y || ball.y - 18 >= b.y + b.h);
+    }
+  }
+  m.freeze = 1; assert.deepEqual(layoutPlayerLabels(m, measure), []);
+  m.freeze = 0; m.isReplay = true; assert.deepEqual(layoutPlayerLabels(m, measure), []);
+});
 test('perspective mouse coordinates invert corners, goal mouths and interior', () => {
   for (const x of [71, 100, 184, 480, 776, 860, 889]) {
     for (const y of [170, 230, 276, 325, 374, 419, 480]) {

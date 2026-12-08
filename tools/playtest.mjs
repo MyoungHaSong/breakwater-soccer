@@ -82,6 +82,7 @@ try {
       replayFrames: m.replay.playback?.length ?? 0 };
   });
   const legibility = [{ name: 'scouting thumbnail', scale: 256 / 960, minimum: 16, samples: scoutingText }];
+  const labelAudits = [];
   async function auditShot(name, scale) {
     const samples = await page.evaluate(() => [
       ...window.drawnText.map(t => ({ text: t.text, px: Number(t.font.match(/([0-9.]+)px/)[1]) })),
@@ -91,6 +92,25 @@ try {
     const minimum = Math.min(...samples.map(s => s.px * scale));
     assert.ok(minimum >= 16, `${name} actual contact-sheet text ${minimum}px`);
     legibility.push({ name, scale, minimum, samples });
+    if (name === 'cover') {
+      const labels = await page.evaluate(async () => {
+        const { layoutPlayerLabels } = await import('/ui/player-labels.js');
+        const c = document.querySelector('#pitch').getContext('2d');
+        c.save(); c.font = '700 20px Arial, sans-serif';
+        const boxes = layoutPlayerLabels(window.breakwater, text => c.measureText(text).width);
+        c.restore();
+        return boxes.map(b => ({ ...b, rendered: window.drawnText.some(t =>
+          t.text === b.title && t.x === b.x + b.w / 2 && t.y === b.y + 20) }));
+      });
+      assert.equal(labels.length, 10, 'every live player keeps a name and number');
+      assert.ok(labels.every(b => b.rendered), 'audit checks actual rendered names');
+      assert.ok(labels.filter(b => b.state).length <= 4, 'details focus on the ball action');
+      for (const b of labels) for (const other of labels) if (b.id !== other.id) {
+        assert.ok(b.x >= other.x + other.w + 14 || b.x + b.w + 14 <= other.x
+          || b.y >= other.y + other.h + 14 || b.y + b.h + 14 <= other.y, 'judge sees distinct label gutters');
+      }
+      labelAudits.push(labels);
+    }
   }
   // Pause has to stop both the clock and simulation, and resume by its real button.
   await page.keyboard.press('p'); const paused = await state();
@@ -254,7 +274,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, cupRounds, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, cupRounds, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));
