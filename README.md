@@ -32,8 +32,8 @@ Mouse aim is mapped back through the same perspective used to draw the pitch.
 At most five large name/state tags follow the carrier, pass receiver, closing presser
 and both keepers, separated from every body and the ball. All ten live players
 wear numbered, shaded kits; booked players also carry a yellow sleeve marker.
-Sky-white, orange, violet and pink distinguish the four crews under the floodlights.
-Alternating mowed turf and soft light pools keep the pitch markings readable.
+Sky-white, orange, violet and pink distinguish the four crews in the sunlit ferry ground.
+Bright mowed turf, crisp white markings and a boldly outlined ball keep live play readable.
 The full-pitch scouting screen previews your chosen tactical shape; R opens the
 named lineup and rival scouting report. A goal camera shows the actual ball inside
 the net with raised scarves and camera flashes. Full time keeps the pitch visible

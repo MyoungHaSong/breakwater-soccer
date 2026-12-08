@@ -19,7 +19,7 @@ export function drawCrowd(c, match) {
   }
   for (let row = 0; row < 3; row++) {
     const stand = c.createLinearGradient(0, 127 + row * 11, 0, 138 + row * 11);
-    stand.addColorStop(0, '#7e8e85'); stand.addColorStop(.3, '#344a4a'); stand.addColorStop(1, '#102630');
+    stand.addColorStop(0, '#e8dfba'); stand.addColorStop(.3, '#91b2ac'); stand.addColorStop(1, '#416f79');
     c.fillStyle = stand; c.fillRect(100 - row * 3, 127 + row * 11, 760 + row * 6, 11);
     for (let i = 0; i < 77; i++) fan(108 + i * 9.8, 127 + row * 11, i + row * 37, .85);
   }
@@ -44,7 +44,7 @@ export function drawRaisedScarvesAndFlashes(c, match) {
     const x = 28 + i * 53, y = 176 + row * 55;
     const jump = Math.max(0, Math.sin(match.elapsed * 12 + i * 1.7)) * 9;
     const shirt = i % 4 ? match.clubs[team].color : '#f0d6a0';
-    c.fillStyle = '#092631'; c.fillRect(x - 21, y + 18, 43, 14);
+    c.fillStyle = '#5d8d92'; c.fillRect(x - 21, y + 18, 43, 14);
     c.fillStyle = shirt; c.fillRect(x - 10, y - jump, 20, 28);
     c.fillStyle = i % 3 ? '#e2b88b' : '#a77654';
     c.beginPath(); c.arc(x, y - 11 - jump, 9, 0, Math.PI * 2); c.fill();

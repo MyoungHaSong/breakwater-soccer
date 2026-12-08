@@ -11,5 +11,5 @@ export function arc(c, x, y, radius, start = 0, end = Math.PI * 2) {
     const a = start + (end - start) * i / 64, p = project(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
     i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y);
   }
-  c.strokeStyle = '#ebf5d8ba'; c.lineWidth = 2; c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.stroke();
 }

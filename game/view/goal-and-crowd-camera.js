@@ -5,12 +5,15 @@ import { text, line } from '../ui/drawing.js';
 
 export function drawGoalAndCrowdCelebration(c, match) {
   c.clearRect(0, 0, 960, 600);
-  c.fillStyle = '#0a2835'; c.fillRect(0, 0, 960, 600);
+  const daylight = c.createLinearGradient(0, 0, 0, 265);
+  daylight.addColorStop(0, '#8bd0ec'); daylight.addColorStop(1, '#e9edc8');
+  c.fillStyle = daylight; c.fillRect(0, 0, 960, 600);
+  c.fillStyle = '#071f2a'; c.fillRect(0, 518, 960, 82);
   const team = 1 - match.restartTeam;
-  text(c, `GOAL! · ${match.clubs[team].name}`, 480, 75, 72, '#fff0cc', 'center', 900);
+  text(c, `GOAL! · ${match.clubs[team].name}`, 480, 75, 72, '#102f3a', 'center', 900);
   drawRaisedScarvesAndFlashes(c, match);
   c.save(); c.beginPath(); c.rect(0, 265, 960, 255); c.clip();
-  c.fillStyle = '#226d58'; c.fillRect(0, 265, 960, 255);
+  c.fillStyle = '#5bb449'; c.fillRect(0, 265, 960, 255);
   const right = match.ball.x > 480, goalX = right ? 860 : 100, dir = right ? 1 : -1;
   const camera = (x, y, z = 0) => ({ x: 480 + (y - 325) * 3.5 + (x - goalX) * dir * .4,
     y: 470 - z * 3.4 - (x - goalX) * dir * 1.1, scale: 1.7 });
