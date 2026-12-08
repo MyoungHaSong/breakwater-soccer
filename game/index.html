@@ -10,14 +10,19 @@
 </head>
 <body>
   <main id="arena" aria-label="Breakwater soccer game">
-    <canvas id="pitch" width="960" height="600" aria-label="Soccer pitch. You are the turquoise Breakers, attacking the right goal."></canvas>
+    <canvas id="pitch" width="960" height="600" aria-label="Soccer pitch. Your selected club attacks the right goal."></canvas>
     <section id="menu" class="panel">
-      <p class="eyebrow">FIVE A SIDE · NINETY SECONDS</p>
-      <h1>BREAK<br>WATER<span>HARBOUR NIGHT LEAGUE</span></h1>
-      <p class="intro">The tide is rising.<br>Make the last match count.</p>
-      <p class="instructions">You are the <b>turquoise Breakers</b>.<br>Attack the right goal. Most goals wins.</p>
+      <p class="eyebrow">4 CLUBS · 3 TACTICS · 3 SHOT STYLES</p>
+      <h1>BREAKWATER<span>THE HARBOUR CUP</span></h1>
+      <div class="choices" aria-label="Match mode">
+        <button id="quickMode" aria-pressed="true">QUICK MATCH · 90s</button>
+        <button id="cupMode" aria-pressed="false">HARBOUR CUP · 3 ROUNDS</button>
+      </div>
+      <div id="clubs" class="choices" aria-label="Choose your club"></div>
+      <p id="clubStyle" class="intro"></p>
+      <p id="modeRules" class="instructions">Most goals wins. Attack the right goal.</p>
       <button id="kickoff">KICK OFF <span>↵ ENTER</span></button>
-      <p class="tutorial">WASD move · J pass · hold K to shoot<br>Space sprint · L press / switch<br>Mouse aim + click also shoots</p>
+      <p class="tutorial">WASD move · J pass · E through · hold K shoot · Q shot style<br>1 hold · 2 wide · 3 press · Space sprint · L tackle / switch<br>Mouse aim + click shoot · right-click pass · P pause · M sound</p>
     </section>
     <section id="pause" class="panel compact" hidden>
       <p class="eyebrow">TAKE A BREATHER</p><h2>PAUSED</h2>
@@ -30,7 +35,9 @@
       <h2 id="verdict">FULL TIME</h2>
       <p id="finalScore" class="finalScore"></p>
       <p id="matchStats"></p>
+      <div id="cupResults" hidden></div>
       <button id="rematch">PLAY AGAIN · ENTER</button>
+      <button id="home" class="secondary">CLUBHOUSE · H</button>
     </section>
     <button id="sound" aria-label="Toggle sound">SOUND OFF · M</button>
   </main>

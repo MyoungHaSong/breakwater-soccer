@@ -52,6 +52,15 @@ try {
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
   assert.equal(await page.evaluate(() => window.breakwater.mode), 'playing');
+  await page.keyboard.press('1');
+  assert.equal(await page.evaluate(() => window.breakwater.shape[0]), 'hold');
+  await page.keyboard.press('3');
+  assert.equal(await page.evaluate(() => window.breakwater.shape[0]), 'press');
+  await page.keyboard.press('q');
+  assert.equal(await page.evaluate(() => window.breakwater.shotStyle), 'chip');
+  await page.keyboard.press('q');
+  assert.equal(await page.evaluate(() => window.breakwater.shotStyle), 'curl');
+  await page.keyboard.press('q');
   const state = () => page.evaluate(() => {
     const m = window.breakwater;
     return { mode: m.mode, time: m.time, score: m.score, active: m.active, players: m.players, ball: m.ball,
@@ -88,6 +97,7 @@ try {
   }
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, chargeAge = 0, passDelay = 0;
   let bestFlight = -Infinity, coverState = null;
+  const decisions = [];
   // Observe the same state a human can see; every action is an actual keyboard or mouse event.
   // No score, clock, position, random source or scene is assigned by this harness.
   for (let tick = 0; tick < 900; tick++) {
@@ -110,6 +120,7 @@ try {
       await page.clock.runFor(250); continue;
     }
     const p = m.players[m.active], owner = m.players[m.ball.owner];
+    decisions.push({ time: m.time, x: p.x, y: p.y, owned: owner?.id === p.id, charge: m.charge });
     let wanted = [];
     if (owner?.id === p.id) {
       if (p.x > 560 && p.y > 180 && p.y < 470) {
@@ -133,7 +144,7 @@ try {
         await hold(wanted);
         const threat = m.players.some(q => q.team !== p.team && !q.keeper && Math.hypot(q.x - p.x, q.y - p.y) < 38);
         const forward = m.players.some(q => q.team === 0 && q.x > p.x + 70 && !q.keeper);
-        if (threat && forward && tick - passDelay > 24) { await page.keyboard.press('j'); passDelay = tick; }
+        if (threat && forward && tick - passDelay > 24) { await page.keyboard.press('e'); passDelay = tick; }
       }
     } else {
       chargeAge = 0;
@@ -150,6 +161,7 @@ try {
   await hold([]);
   const final = await state();
   writeFileSync(resolve(artifacts, 'last-state.json'), JSON.stringify(final, null, 2));
+  writeFileSync(resolve(artifacts, 'decisions.json'), JSON.stringify(decisions));
   console.log(JSON.stringify({ score: final.score, shots: final.shots, passes: final.passes, saves: final.saves }));
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
   assert.equal(final.mode, 'ended', 'the real 90-second match finishes');

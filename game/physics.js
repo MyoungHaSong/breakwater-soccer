@@ -34,6 +34,11 @@ export function separatePlayers(players) {
 }
 
 export function advanceBall(ball, dt) {
+  if (ball.curve && ball.z > 0) {
+    const angle = ball.curve * dt, vx = ball.vx;
+    ball.vx = vx * Math.cos(angle) - ball.vy * Math.sin(angle);
+    ball.vy = vx * Math.sin(angle) + ball.vy * Math.cos(angle);
+  }
   ball.x += ball.vx * dt;
   ball.y += ball.vy * dt;
   ball.z = Math.max(0, ball.z + ball.vz * dt);
@@ -76,6 +81,7 @@ export function strikeBall(ball, player, target, speed, lift) {
   ball.lastTouch = player.team;
   ball.lastPlayer = player.id;
   ball.trail = [];
+  ball.curve = 0;
   ball.lock = .18;
   player.cooldown = .32;
   player.faceX = dx; player.faceY = dy;

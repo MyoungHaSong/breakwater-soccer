@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createMatch, startMatch, stepMatch, passBall, shootBall, switchPlayer } from '../game/match.js';
 import { advanceBall, FIELD } from '../game/physics.js';
 import { project, unproject } from '../game/stadium.js';
+import { CLUBS, createCup, recordCupResult, cupStanding } from '../game/cup.js';
+import { moveTeamAI } from '../game/tactics.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -105,6 +107,58 @@ test('switch excludes goalkeepers and selects nearest field player', () => {
   const m = live(); m.ball.owner = 5;
   Object.assign(m.ball, { x: m.players[3].x, y: m.players[3].y });
   switchPlayer(m); assert.equal(m.active, 3);
+});
+test('through pass leads a real runner and is distinct from a feet pass', () => {
+  const m = live(), receiver = m.players[2], start = receiver.x;
+  passBall(m, m.players[0], receiver, true);
+  assert.equal(m.ball.through, true);
+  assert.equal(m.throughPasses[0], 1);
+  assert.ok(m.ball.destination.x > start + 60);
+  frames(m, 30);
+  assert.ok(receiver.x > start + 20);
+  assert.ok(receiver.stamina < 1);
+  assert.ok(m.ball.x !== receiver.x, 'through passes travel rather than teleport');
+});
+test('hold, wide and press change off-ball behavior', () => {
+  const hold = live(), wide = live(), press = live();
+  hold.shape[0] = 'hold'; wide.shape[0] = 'wide'; press.shape[0] = 'press';
+  for (let i = 0; i < 90; i++) { moveTeamAI(hold, 1 / 120); moveTeamAI(wide, 1 / 120); }
+  assert.ok(wide.players[2].y < hold.players[2].y - 5, 'wide creates wider passing lanes');
+  for (const m of [hold, press]) {
+    m.ball.owner = 5; m.ball.x = 400; m.ball.y = 230;
+    m.players[2].x = 350; m.players[2].y = 230;
+    m.players[1].x = 340; m.players[1].y = 270;
+  }
+  for (let i = 0; i < 30; i++) { moveTeamAI(hold, 1 / 120); moveTeamAI(press, 1 / 120); }
+  assert.ok(press.players[1].x > hold.players[1].x + 10, 'press commits the anchor instead of leaving it deep');
+});
+test('chip gains height and curl bends in flight, pass clears curve', () => {
+  const lift = live(), chip = live(), curl = live();
+  for (const [m, style] of [[lift, 'lift'], [chip, 'chip'], [curl, 'curl']]) {
+    shootBall(m, .6, { x: 886, y: 290 }, m.players[0], style);
+    for (let i = 0; i < 25; i++) advanceBall(m.ball, 1 / 120);
+  }
+  assert.ok(chip.ball.z > lift.ball.z + 8);
+  assert.ok(Math.abs(curl.ball.y - lift.ball.y) > 3);
+  curl.ball.owner = 0; passBall(curl);
+  assert.equal(curl.ball.curve, 0);
+});
+test('cup visits all three rival clubs and computes champion without invented wins', () => {
+  for (let club = 0; club < CLUBS.length; club++) {
+    const cup = createCup(club);
+    assert.equal(new Set([club, ...cup.opponents]).size, 4);
+    recordCupResult(cup, [2, 1]); recordCupResult(cup, [1, 1]);
+    assert.equal(cupStanding(cup).complete, false);
+    recordCupResult(cup, [3, 0]);
+    assert.equal(cup.points, 7);
+    assert.equal(cupStanding(cup).champion, true);
+    assert.throws(() => recordCupResult(cup, [1, 0]), /complete/);
+  }
+  const cup = createCup();
+  for (const score of [[0, 1], [1, 1], [2, 0]]) recordCupResult(cup, score);
+  assert.equal(cup.points, 4); assert.equal(cupStanding(cup).champion, false);
+  assert.throws(() => createCup(4), /Unknown/);
+  assert.throws(() => recordCupResult(createCup(), [-1, 0]), /Invalid/);
 });
 test('three whole matches stay finite and finish with active opponents', () => {
   for (const seed of [1, 5, 17]) {

@@ -26,3 +26,19 @@ h2 { font-size: 5.5cqw; margin: 1cqw 0; line-height: 1; }
 #result .finalScore { font-size: 7cqw; margin: 1cqw 0; }
 #result #matchStats { margin: 1cqw 0 1.5cqw; }
 #sound { position: absolute; right: 2%; top: 2%; background: #0c2c35; color: #f5e4c5; font-size: 2.0834cqw; padding: .65cqw .9cqw; min-height: 3.3cqw; border: 1px solid #94c5be66; }
+#menu { width: 92%; top: 16%; }
+#menu h1 { font-size: 5cqw; line-height: 1; }
+#menu h1 span { display: inline; margin-left: 2cqw; letter-spacing: 0; }
+.choices { display: flex; gap: .8cqw; margin: 1cqw 0; }
+.choices button { flex: 1; background: #153e4a; color: #e9f0e6; border: 2px solid #48747b; }
+.choices button[aria-pressed="true"] { color: #082834; background: #a4ead0; border-color: #e6fff2; }
+#clubs button { border-bottom: .6cqw solid var(--kit); }
+#result #home { margin-top: 0; }
+#result.cup-result { top: 20%; padding: 1cqw 2cqw; }
+#result.cup-result h2 { font-size: 5cqw; }
+#result.cup-result .finalScore { font-size: 4.1667cqw; }
+#result.cup-result #matchStats { margin: .5cqw 0; }
+#cupResults { font-size: 4.1667cqw; line-height: 1.15; color: #b9efdb; margin: .5cqw 0; }
+#cupResults[hidden] { display: none; }
+#result.cup-result .eyebrow { margin: 0; }
+#result button { padding: .7cqw 1cqw; }

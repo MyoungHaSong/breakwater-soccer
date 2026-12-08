@@ -1,13 +1,18 @@
 import { FIELD, clamp, distance, movePlayer, separatePlayers, advanceBall, strikeBall } from './physics.js';
 import { bestPassTarget, moveTeamAI, chooseAIAction } from './tactics.js';
+import { CLUBS } from './cup.js';
 
-export function createMatch(seed = 712) {
+export function createMatch(seed = 712, options = {}) {
   let randomState = seed >>> 0;
   const match = {
     mode: 'menu', time: 90, elapsed: 0, score: [0, 0], active: 0, charge: 0,
     players: [], ball: {}, effects: [], events: [], freeze: 0, press: false,
     possession: [0, 0], passes: [0, 0], shots: [0, 0], saves: [0, 0],
-    chain: 0, message: 'BREAKERS ATTACK THE RIGHT GOAL', messageTime: 3,
+    chain: 0, links: [], throughPasses: [0, 0], shotStyle: 'lift',
+    clubs: [CLUBS[options.club ?? 0], CLUBS[options.opponent ?? 1]],
+    shape: [CLUBS[options.club ?? 0].shape, CLUBS[options.opponent ?? 1].shape],
+    competition: options.competition ?? 'QUICK MATCH', cup: options.cup ?? null,
+    message: 'ATTACK RIGHT · BUILD A PASSING MOVE', messageTime: 3,
     random() { randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0; return randomState / 4294967296; }
   };
   for (let team = 0; team < 2; team++) {
@@ -27,6 +32,7 @@ export function resetKickoff(match, team) {
   for (const p of match.players) {
     p.x = p.homeX; p.y = p.homeY; p.cooldown = .4;
     p.faceX = p.team ? -1 : 1; p.faceY = 0; p.think = .9;
+    p.runTo = null;
   }
   const starter = match.players[team * 5];
   starter.x = team ? 502 : 458;
@@ -35,6 +41,7 @@ export function resetKickoff(match, team) {
     owner: starter.id, lastTouch: team, lastPlayer: starter.id, lock: 0, spin: 0, trail: [] };
   match.charge = 0;
   match.chain = 0;
+  match.links = [];
 }
 
 export function startMatch(match) {
@@ -46,30 +53,46 @@ function announce(match, text, seconds = 2) {
   match.message = text; match.messageTime = seconds;
 }
 
-export function passBall(match, from = match.players[match.active], receiver = null) {
+export function passBall(match, from = match.players[match.active], receiver = null, through = false) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.ball.owner !== from.id) return false;
   receiver ??= bestPassTarget(match, from);
   if (!receiver) return false;
+  const direction = from.team === 0 ? 1 : -1;
   const travel = distance(from, receiver) / 365;
-  strikeBall(match.ball, from, { x: receiver.x + receiver.vx * travel * .4, y: receiver.y + receiver.vy * travel * .4 }, 365, 0);
+  const destination = through
+    ? { x: clamp(receiver.x + direction * 85, FIELD.left + 20, FIELD.right - 20), y: receiver.y }
+    : { x: receiver.x + receiver.vx * travel * .4, y: receiver.y + receiver.vy * travel * .4 };
+  strikeBall(match.ball, from, destination, through ? 430 : 365, 0);
   match.ball.passTeam = from.team;
   match.ball.receiver = receiver.id;
+  match.ball.passOrigin = { x: from.x, y: from.y };
+  match.ball.through = through;
+  match.ball.destination = destination;
+  if (through) {
+    receiver.runTo = { ...destination, remaining: 1.8 };
+    match.throughPasses[from.team]++;
+  }
   if (from.team === 0) match.active = receiver.id;
-  announce(match, from.team === 0 ? 'PASS & MOVE · FIND THE OPEN PLAYER' : 'CINDERS BUILDING AN ATTACK', 1.6);
+  announce(match, through ? 'THROUGH BALL · RUN INTO THE SPACE' : `${match.clubs[from.team].name} · PASS & MOVE`, 1.6);
   match.events.push('pass');
   return true;
 }
 
-export function shootBall(match, power = .5, target = null, from = match.players[match.active]) {
+export function shootBall(match, power = .5, target = null, from = match.players[match.active], style = match.shotStyle) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.ball.owner !== from.id) return false;
   const goalX = from.team === 0 ? FIELD.right + 26 : FIELD.left - 26;
   const keeper = match.players.find(p => p.keeper && p.team !== from.team);
   target ??= { x: goalX, y: keeper.y >= FIELD.cy ? FIELD.goalTop + 19 : FIELD.goalBottom - 19 };
-  strikeBall(match.ball, from, target, 360 + clamp(power, 0, 1) * 230, 80 + clamp(power, 0, 1) * 65);
+  const strength = clamp(power, 0, 1);
+  const lift = style === 'chip' ? 160 + strength * 35 : 80 + strength * 65;
+  const speed = style === 'chip' ? 310 + strength * 100 : 360 + strength * 230;
+  strikeBall(match.ball, from, target, speed, lift);
+  match.ball.curve = style === 'curl' ? (target.y >= from.y ? -1 : 1) * .55 : 0;
+  match.ball.shotStyle = style;
   match.ball.passTeam = null;
   match.shots[from.team]++;
   match.charge = 0;
-  announce(match, 'SHOT! · KEEP YOUR EYE ON THE BALL', 1.2);
+  announce(match, `${style.toUpperCase()} SHOT · ${match.chain} PASS BUILD-UP`, 1.6);
   match.events.push('shot');
   return true;
 }
@@ -93,12 +116,17 @@ function recoverOrSaveBall(match) {
     if (p.keeper && speed > 190 && b.lastTouch !== p.team) {
       match.saves[p.team]++;
       match.events.push('save');
-      announce(match, p.team === 0 ? 'BREAKERS KEEPER · WHAT A SAVE!' : 'SAVED! · TRY THE OTHER CORNER', 2);
+      announce(match, `${match.clubs[p.team].name} KEEPER · WHAT A SAVE!`, 2);
     }
     if (b.passTeam === p.team && b.lastPlayer !== p.id) {
       match.passes[p.team]++;
       if (p.team === 0) {
         match.chain++;
+        if (b.passOrigin) {
+          match.links.push({ from: b.passOrigin, to: { x: p.x, y: p.y }, life: 5 });
+          if (match.links.length > 3) match.links.shift();
+        }
+        p.stamina = Math.min(1, p.stamina + .12);
         announce(match, match.chain > 1 ? `${match.chain} PASS MOVE · THE DEFENCE IS OPENING` : 'CLEAN PASS · NOW FIND THE NEXT RUN', 2);
       }
     } else if (b.lastTouch !== p.team) match.chain = 0;
@@ -141,7 +169,7 @@ function scoreGoal(match, team) {
   match.ball.owner = -1;
   match.ball.vx = 0; match.ball.vy = 0; match.ball.vz = 0;
   match.charge = 0;
-  announce(match, team === 0 ? 'GOOOAL! · THE HARBOUR ERUPTS' : 'CINDERS SCORE · ANSWER THE CALL', 2.4);
+  announce(match, `${match.clubs[team].name} SCORE · THE HARBOUR ERUPTS`, 2.4);
   match.events.push('goal');
   for (let i = 0; i < 65; i++) match.effects.push({ x: match.ball.x, y: match.ball.y, vx: (match.random() - .5) * 220,
     vy: (match.random() - .7) * 220, life: 1 + match.random(), team });
@@ -151,6 +179,8 @@ export function stepMatch(match, input, dt) {
   if (match.mode !== 'playing') return;
   dt = clamp(dt, 0, 1 / 30);
   match.elapsed += dt;
+  for (const link of match.links) link.life -= dt;
+  match.links = match.links.filter(link => link.life > 0);
   match.messageTime = Math.max(0, match.messageTime - dt);
   for (const e of match.effects) { e.x += e.vx * dt; e.y += e.vy * dt; e.vy += 120 * dt; e.life -= dt; }
   match.effects = match.effects.filter(e => e.life > 0);
@@ -163,12 +193,20 @@ export function stepMatch(match, input, dt) {
   if (match.time === 0) { match.mode = 'ended'; match.charge = 0; match.events.push('whistle'); return; }
   const active = match.players[match.active];
   match.press = Boolean(input.press);
-  movePlayer(active, input.x ?? 0, input.y ?? 0, input.sprint, dt);
+  const run = active.runTo;
+  if (run && match.ball.owner < 0 && !input.x && !input.y) {
+    movePlayer(active, run.x - active.x, run.y - active.y, true, dt);
+    run.remaining -= dt;
+    if (run.remaining <= 0 || distance(active, run) < 8) active.runTo = null;
+  } else {
+    active.runTo = null;
+    movePlayer(active, input.x ?? 0, input.y ?? 0, input.sprint, dt);
+  }
   moveTeamAI(match, dt);
   separatePlayers(match.players);
   const action = chooseAIAction(match, dt);
-  if (action?.kind === 'pass') passBall(match, action.player, action.receiver);
-  if (action?.kind === 'shot') shootBall(match, .6, action.target, action.player);
+  if (action?.kind === 'pass') passBall(match, action.player, action.receiver, action.through);
+  if (action?.kind === 'shot') shootBall(match, .6, action.target, action.player, action.style);
   pressAndTackle(match, input, dt);
   if (input.shooting && match.ball.owner === match.active) match.charge = Math.min(1, match.charge + dt * 1.25);
   const b = match.ball;

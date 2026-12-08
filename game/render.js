@@ -57,6 +57,12 @@ function arrow(c, a, b, color, width = 2) {
 
 function drawTacticalLanes(c, match) {
   if (match.mode !== 'playing' || match.freeze > 0) return;
+  c.save();
+  for (const link of match.links) {
+    c.globalAlpha = Math.min(.8, link.life / 3);
+    arrow(c, project(link.from.x, link.from.y), project(link.to.x, link.to.y), '#ffe09e', 3);
+  }
+  c.restore();
   const owner = match.players[match.ball.owner], active = match.players[match.active];
   if (owner?.team === 0 && !owner.keeper) {
     const target = bestPassTarget(match, owner);
@@ -105,7 +111,15 @@ function drawFlight(c, match) {
   if (ball.passTeam === 0 && Number.isInteger(ball.receiver)) {
     const target = match.players[ball.receiver], p = project(target.x, target.y);
     ellipse(c, p.x, p.y + 5, 23, 10, '#71d9b922', '#b5f8d3', 2);
-    badge(c, 'RECEIVE', p.x, p.y + 35, C.aqua);
+    badge(c, ball.through ? 'E · RUN ON' : 'RECEIVE', p.x, p.y + 35, C.aqua);
+    if (ball.through && ball.destination) {
+      const end = project(ball.destination.x, ball.destination.y);
+      arrow(c, p, end, C.aqua, 3);
+      ellipse(c, end.x, end.y, 19, 9, null, C.aqua);
+    }
+  } else if (ball.shotStyle && ball.lastTouch === 0) {
+    const p = project(ball.x, ball.y, ball.z);
+    badge(c, `${ball.shotStyle.toUpperCase()} SHOT`, clamp(p.x - 65, 130, 780), p.y - 24);
   }
   c.restore();
 }
@@ -136,8 +150,8 @@ function drawFootballer(c, p, match) {
     line(c, { x: hip + travel * .55, y: -2 }, { x: hip + travel, y: 6 }, p.keeper ? '#f3d18d' : '#e5eee2', 4);
     line(c, { x: hip + travel - 2, y: 7 }, { x: hip + travel + 4 * side, y: 7 }, '#061b28', 4);
   }
-  const shirt = p.keeper ? '#f6cb6d' : p.team === 0 ? '#71e4c3' : '#f28c66';
-  const dark = p.keeper ? '#96703c' : p.team === 0 ? '#12695e' : '#a64840';
+  const shirt = p.keeper ? '#f6cb6d' : match.clubs[p.team].color;
+  const dark = p.keeper ? '#96703c' : match.clubs[p.team].dark;
   const skin = ['#dba47b', '#aa7656', '#e4bb92', '#be8d66', '#d4a17d'][p.slot];
   const armsUp = celebrating || (p.keeper && p.dive > 0);
   const swing = running ? stride * .6 : 1;
@@ -164,7 +178,7 @@ function drawFootballer(c, p, match) {
   ellipse(c, side * 4.7, -42, .8, .8, '#10262b');
   c.restore();
   if (selected && match.mode === 'playing' && match.freeze <= 0) {
-    badge(c, match.press && match.ball.owner !== p.id ? 'PRESS' : 'YOU', anchor.x, anchor.y + 35);
+    badge(c, match.press && match.ball.owner !== p.id ? 'PRESS' : ['STRIKER', 'ANCHOR', 'WINGER', 'WINGER'][p.slot], anchor.x, anchor.y + 35);
   }
 }
 
@@ -192,13 +206,13 @@ function drawCelebration(c, match) {
   for (const e of match.effects) {
     const p = project(e.x, e.y);
     c.save(); c.translate(p.x, p.y); c.rotate(e.life * 8); c.globalAlpha = clamp(e.life, 0, 1);
-    c.fillStyle = e.team === 0 ? C.aqua : C.coral; c.fillRect(-3, -2, 7, 4); c.restore();
+    c.fillStyle = match.clubs[e.team].color; c.fillRect(-3, -2, 7, 4); c.restore();
   }
   if (match.freeze <= 0) return;
   c.fillStyle = '#06242bea'; c.beginPath(); c.roundRect(227, 218, 506, 116, 8); c.fill();
   c.strokeStyle = C.gold; c.lineWidth = 2; c.stroke();
   text(c, 'GOAL!', 480, 280, 64, C.cream, 'center', 900);
-  text(c, match.restartTeam === 1 ? 'BREAKERS SCORE' : 'CINDERS SCORE', 480, 321, 40, match.restartTeam === 1 ? C.aqua : C.coral, 'center');
+  text(c, `${match.clubs[1 - match.restartTeam].name} SCORE`, 480, 321, 40, match.clubs[1 - match.restartTeam].color, 'center');
 }
 
 function clock(match) {
@@ -209,32 +223,32 @@ function clock(match) {
 function drawScoreboard(c, match) {
   if (match.freeze > 0 || match.mode === 'ended') {
     c.fillStyle = '#071e2bf5'; c.fillRect(0, 0, 960, 118);
-    text(c, 'BREAKERS', 30, 54, 40, C.aqua);
+    text(c, match.clubs[0].name, 30, 54, 40, match.clubs[0].color);
     text(c, `${match.score[0]} : ${match.score[1]}`, 480, 57, 48, C.cream, 'center', 900);
-    text(c, 'CINDERS', 930, 54, 40, C.coral, 'right');
+    text(c, match.clubs[1].name, 930, 54, 40, match.clubs[1].color, 'right');
     text(c, match.mode === 'ended' ? 'FULL TIME' : clock(match), 480, 105, 40, C.cream, 'center');
     return;
   }
   c.fillStyle = '#071e2bf5'; c.fillRect(0, 0, 960, 78);
   text(c, 'BREAKWATER', 22, 32, 28, C.cream, 'left', 900);
-  text(c, 'HARBOUR NIGHT LEAGUE', 22, 59, 20, '#b5d6d0');
+  text(c, match.competition, 22, 59, 20, '#b5d6d0');
   c.fillStyle = '#17434a'; c.beginPath(); c.roundRect(333, 12, 405, 54, 6); c.fill();
-  c.fillStyle = C.aqua; c.fillRect(333, 15, 5, 48); c.fillStyle = C.coral; c.fillRect(733, 15, 5, 48);
-  text(c, 'BREAKERS', 351, 45, 22, C.aqua);
+  c.fillStyle = match.clubs[0].color; c.fillRect(333, 15, 5, 48); c.fillStyle = match.clubs[1].color; c.fillRect(733, 15, 5, 48);
+  text(c, match.clubs[0].name, 351, 45, 22, match.clubs[0].color);
   text(c, `${match.score[0]}  :  ${match.score[1]}`, 536, 49, 36, C.cream, 'center', 900);
-  text(c, 'CINDERS', 720, 45, 22, C.coral, 'right');
+  text(c, match.clubs[1].name, 720, 45, 22, match.clubs[1].color, 'right');
   c.fillStyle = '#092631eb'; c.fillRect(376, 80, 208, 35);
   text(c, clock(match), 480, 106, 28, match.time < 15 ? '#ffbd8d' : C.cream, 'center', 900);
   if (match.mode === 'playing') {
     c.fillStyle = '#092631ed'; c.fillRect(16, 82, 345, 33); c.fillRect(598, 82, 346, 33);
-    text(c, 'TURQUOISE  →  ATTACK RIGHT', 28, 106, 20, C.aqua);
-    text(c, `${match.passes[0]} PASSES · ${match.shots[0]} SHOTS · 5 A SIDE`, 771, 106, 20, C.cream, 'center');
+    text(c, `${match.shape[0].toUpperCase()} · ${match.shotStyle.toUpperCase()} · ATTACK →`, 28, 106, 20, match.clubs[0].color);
+    text(c, `${match.passes[0]} PASSES · ${match.shots[0]} SHOTS · ${match.cup ? match.cup.points + ' PTS' : '5 A SIDE'}`, 771, 106, 20, C.cream, 'center');
   }
 }
 
 function drawControls(c, match) {
   if (match.freeze > 0 || match.mode === 'ended') {
-    const status = match.mode === 'ended' ? 'BREAKWATER · HARBOUR NIGHT LEAGUE' : `NEXT KICKOFF · ${match.restartTeam === 0 ? 'BREAKERS' : 'CINDERS'} BALL`;
+    const status = match.mode === 'ended' ? 'BREAKWATER · THE HARBOUR CUP' : `NEXT KICKOFF · ${match.clubs[match.restartTeam].name} BALL`;
     text(c, status, 480, 566, 40, C.cream, 'center');
     return;
   }
@@ -247,9 +261,9 @@ function drawControls(c, match) {
     c.fillStyle = C.gold; c.fillRect(215, 520, 180 * match.charge, 23);
     text(c, 'RELEASE K / CLICK TO SHOOT', 416, 539, 20, C.gold);
   } else {
-    const status = match.mode === 'menu' ? 'PASS. MOVE. MAKE THE HARBOUR ROAR.' : match.messageTime > 0 ? match.message : 'BUILD A MOVE · J PASS INTO THE OPEN LANE';
+    const status = match.mode === 'menu' ? 'PASS. MOVE. MAKE THE HARBOUR ROAR.' : match.messageTime > 0 ? match.message : `${match.chain} PASS MOVE · E THROUGH · Q SHOT STYLE`;
     text(c, status, 215, 539, 20, C.cream);
   }
-  text(c, 'WASD / ARROWS  MOVE      J  PASS      HOLD K  SHOOT', 215, 566, 20, '#dce9dc');
-  text(c, 'SPACE  SPRINT       L  PRESS / SWITCH       P  PAUSE       MOUSE  AIM + SHOOT', 20, 591, 20, '#b6d7d1');
+  text(c, 'WASD MOVE · J PASS · E THROUGH · HOLD K SHOOT', 215, 566, 20, '#dce9dc');
+  text(c, '1 HOLD · 2 WIDE · 3 PRESS     SPACE SPRINT · L TACKLE     Q SHOT · P PAUSE', 20, 591, 20, '#b6d7d1');
 }

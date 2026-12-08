@@ -105,7 +105,7 @@ export function drawCrowd(c, match) {
   function fan(x, y, i, scale = 1) {
     const wave = Math.sin(match.elapsed * (celebration ? 15 : 4) + i * 2.1);
     const lift = celebration ? (wave + 1) * 2.5 : danger ? Math.max(0, wave) * 1.5 : 0;
-    const kit = i % 7 < 4 ? '#75cfb9' : i % 7 < 6 ? '#e58b6a' : '#e6d0a0';
+    const kit = i % 7 < 4 ? match.clubs[0].color : i % 7 < 6 ? match.clubs[1].color : '#e6d0a0';
     c.fillStyle = '#061e28'; c.fillRect(x - 3 * scale, y + 5, 7 * scale, 3);
     c.fillStyle = kit; c.fillRect(x - 2.5 * scale, y - lift, 5 * scale, 7 * scale);
     c.fillStyle = i % 3 ? '#e2b88b' : '#a77654'; c.beginPath(); c.arc(x, y - 2 - lift, 2.3 * scale, 0, Math.PI * 2); c.fill();
@@ -129,7 +129,7 @@ export function drawCrowd(c, match) {
   for (let i = 0; i < 12; i++) {
     const x = 137 + i * 62, y = 120;
     const flutter = Math.sin(match.elapsed * 5 + i) * 3;
-    polygon(c, [{ x, y }, { x: x + 24, y }, { x: x + 12 + flutter, y: y + 10 }], i % 2 ? '#e9936c' : '#62c7b3');
+    polygon(c, [{ x, y }, { x: x + 24, y }, { x: x + 12 + flutter, y: y + 10 }], match.clubs[i % 2].color);
   }
 }
 
