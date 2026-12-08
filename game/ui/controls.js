@@ -29,24 +29,35 @@ export function drawControls(c, match) {
     return;
   }
   const p = match.players[match.active];
-  c.fillStyle = '#25444a'; c.fillRect(20, 523, 170, 16);
-  c.fillStyle = p.stamina < .25 ? C.coral : C.aqua; c.fillRect(20, 523, 170 * p.stamina, 16);
-  text(c, `STAMINA ${Math.round(p.stamina * 100)}%`, 20, 562, 20, '#c5ded0');
+  const teamStamina = averageOutfieldStamina(match, 0);
+  text(c, `TEAM STAM ${Math.round(teamStamina * 100)}%`, 20, 533, 20, '#c5ded0');
+  text(c, `YOU ${Math.round(p.stamina * 100)}%`, 20, 566, 20, '#c5ded0');
+  for (const [y, stamina] of [[540, teamStamina], [573, p.stamina]]) {
+    c.fillStyle = '#25444a'; c.fillRect(20, y, 170, 6);
+    c.fillStyle = stamina < .25 ? C.coral : C.aqua; c.fillRect(20, y, 170 * stamina, 6);
+  }
   if (match.charge > 0) {
-    c.fillStyle = '#254b4c'; c.fillRect(215, 520, 180, 23);
-    c.fillStyle = C.gold; c.fillRect(215, 520, 180 * match.charge, 23);
-    text(c, 'RELEASE K / CLICK TO SHOOT', 416, 539, 20, C.gold);
+    c.fillStyle = '#254b4c'; c.fillRect(215, 512, 180, 23);
+    c.fillStyle = C.gold; c.fillRect(215, 512, 180 * match.charge, 23);
+    text(c, 'RELEASE K / CLICK TO SHOOT', 416, 533, 20, C.gold);
   } else {
-    const owner = match.players[match.ball.owner];
-    const danger = owner && match.players.some(q => q.team !== owner.team && Math.hypot(q.x - owner.x, q.y - owner.y) < 50);
     const shot = match.ball.owner < 0 && match.ball.lastTouch === 0 ? match.ball.shot : null;
     const bonus = shot?.bonus ?? combinationShotBonus(match, 0);
     const players = shot?.contributors ?? match.combinations[0].players.length;
     const status = bonus > 0 ? `${players} PLAYER MOVE · ${shot ? 'SHOT' : 'NEXT SHOT'} +${Math.round(bonus * 100)}% PACE`
-      : match.mode === 'menu' ? 'LAST FERRY HOME · WIN THE WORKERS’ CUP'
-      : match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · ${match.chain} PASS MOVE · ${match.cup ? match.cup.points + '/7 PTS' : 'MOST GOALS WINS'}`;
-    text(c, status, 215, 541, bonus > 0 ? 26 : 20, bonus > 0 ? C.gold : C.cream, 'left', 900);
+      : 'PASS · RUN · CREATE SPACE';
+    c.fillStyle = bonus > 0 ? '#ffe09e' : '#274850'; c.fillRect(205, 510, 739, 30);
+    text(c, status, 215, 533, 26, bonus > 0 ? '#142c34' : C.cream, 'left', 900);
   }
-  text(c, 'J PASS + RUN · E THROUGH · HOLD K SHOOT · T VIEW', 215, 566, 20, '#dce9dc');
-  text(c, '6v6 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
+  const owner = match.players[match.ball.owner];
+  const danger = owner && match.players.some(q => q.team !== owner.team && Math.hypot(q.x - owner.x, q.y - owner.y) < 50);
+  const commentary = match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · BUILD THE NEXT MOVE`;
+  text(c, commentary, 215, 555, 20, '#fff0cc');
+  text(c, 'J PASS + RUN · E THROUGH · HOLD K SHOOT · T VIEW', 215, 577, 20, '#dce9dc');
+  text(c, '6v6 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 599, 20, '#b6d7d1');
+}
+
+export function averageOutfieldStamina(match, team) {
+  const players = match.players.filter(player => player.team === team && !player.keeper);
+  return players.reduce((total, player) => total + player.stamina, 0) / players.length;
 }

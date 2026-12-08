@@ -11,10 +11,10 @@ export function drawGoalAndCrowdCelebration(c, match) {
   c.fillStyle = '#071f2a'; c.fillRect(0, 518, 960, 82);
   const team = 1 - match.restartTeam;
   text(c, `GOAL! · ${match.clubs[team].name}`, 480, 75, 72, '#102f3a', 'center', 900);
-  const terrace = c.createLinearGradient(0, 130, 0, 265);
+  const terrace = c.createLinearGradient(0, 118, 0, 265);
   terrace.addColorStop(0, '#4e8792'); terrace.addColorStop(1, '#234f60');
-  c.fillStyle = terrace; c.fillRect(0, 130, 960, 135);
-  for (const y of [132, 196, 261]) line(c, { x: 0, y }, { x: 960, y }, '#c4d8cc', 3);
+  c.fillStyle = terrace; c.fillRect(0, 118, 960, 147);
+  for (const y of [120, 168, 216, 263]) line(c, { x: 0, y }, { x: 960, y }, '#c4d8cc', 3);
   drawRaisedScarvesAndFlashes(c, match);
   c.save(); c.beginPath(); c.rect(0, 265, 960, 255); c.clip();
   c.fillStyle = '#5bb449'; c.fillRect(0, 265, 960, 255);

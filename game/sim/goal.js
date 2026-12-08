@@ -1,8 +1,10 @@
 import { announce } from '../ui/commentary.js';
 import { recordFrame } from '../fx/replay-record.js';
 import { beginGoalReplay } from '../fx/replay-start.js';
+import { recordShotOnTarget } from './shot-on-target.js';
 
 export function scoreGoal(match, team) {
+  recordShotOnTarget(match, team);
   match.score[team]++;
   const scorer = match.players[match.ball.lastPlayer];
   if (scorer.team === team) {

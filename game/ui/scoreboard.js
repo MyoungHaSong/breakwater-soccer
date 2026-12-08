@@ -13,7 +13,8 @@ export function drawScoreboard(c, match) {
   }
   c.fillStyle = '#071e2bf5'; c.fillRect(0, 0, 960, 78);
   text(c, 'TERNWICK · 1986', 22, 32, 28, C.cream, 'left', 900);
-  text(c, match.competition, 22, 59, 20, '#b5d6d0');
+  const objective = match.cup ? `FERRY CUP ${match.cup.results.length + 1}/3 · ${match.cup.points}/7 PTS` : match.competition;
+  text(c, objective, 22, 59, 20, '#b5d6d0');
   c.fillStyle = '#17434a'; c.beginPath(); c.roundRect(333, 12, 405, 54, 6); c.fill();
   c.fillStyle = match.clubs[0].color; c.fillRect(333, 15, 5, 48); c.fillStyle = match.clubs[1].color; c.fillRect(733, 15, 5, 48);
   text(c, match.clubs[0].name, 351, 45, 22, match.clubs[0].color);
@@ -26,6 +27,6 @@ export function drawScoreboard(c, match) {
     text(c, `${match.shape[0].toUpperCase()} · ${match.shotStyle.toUpperCase()} · ATTACK ${match.half === 1 ? '→' : '←'}`, 28, 106, 20, match.clubs[0].color);
     const total = match.possession[0] + match.possession[1];
     const possession = total ? Math.round(match.possession[0] / total * 100) : 50;
-    text(c, `${match.passes[0]} PASS · ${match.shots[0]} SHOTS · ${possession}% BALL`, 771, 106, 20, C.cream, 'center');
+    text(c, `${match.passes[0]} PASS · SOT ${match.shotsOnTarget[0]}/${match.shots[0]} · ${possession}% BALL`, 771, 106, 20, C.cream, 'center');
   }
 }

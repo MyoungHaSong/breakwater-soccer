@@ -1,6 +1,7 @@
 import { announce } from '../ui/commentary.js';
 import { distance } from './math.js';
 import { completeCombinationPass, clearCombinationPlay } from './combination-play.js';
+import { recordShotOnTarget } from './shot-on-target.js';
 
 export function recoverOrSaveBall(match) {
   const b = match.ball;
@@ -9,6 +10,7 @@ export function recoverOrSaveBall(match) {
     if (p.cooldown > 0 || (!p.keeper && b.z > 10)) continue;
     const speed = Math.hypot(b.vx, b.vy);
     if (distance(p, b) > (p.keeper && p.dive ? 22 : p.keeper ? 18 : 17)) continue;
+    if (p.keeper && b.lastTouch !== p.team) recordShotOnTarget(match, b.lastTouch);
     if (p.keeper && speed > 190 && b.lastTouch !== p.team) {
       match.saves[p.team]++;
       p.saves++;

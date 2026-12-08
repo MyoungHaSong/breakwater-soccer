@@ -8,7 +8,7 @@ export function createMatch(seed = 712, options = {}) {
     mode: 'menu', time: 90, half: 1, elapsed: 0, score: [0, 0], active: 0, charge: 0,
     restart: null, restartCounts: {},
     players: [], ball: {}, effects: [], events: [], freeze: 0, press: false,
-    possession: [0, 0], passes: [0, 0], shots: [0, 0], saves: [0, 0], fouls: [0, 0], lastRelease: null,
+    possession: [0, 0], passes: [0, 0], shots: [0, 0], shotsOnTarget: [0, 0], saves: [0, 0], fouls: [0, 0], lastRelease: null,
     chain: 0, links: [], throughPasses: [0, 0], shotStyle: 'lift', replay: createReplay(),
     clubs: [CLUBS[options.club ?? 0], CLUBS[options.opponent ?? 1]],
     shape: [CLUBS[options.club ?? 0].shape, CLUBS[options.opponent ?? 1].shape],

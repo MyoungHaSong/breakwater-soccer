@@ -84,7 +84,12 @@ Each side has five kicks, with early clinches and paired sudden death after a ti
 
 The match stops when the window loses focus. Goal celebrations and replay stop
 the match clock. The live HUD keeps the clock, objective, possession, passes,
-shots, stamina and commentary visible together.
+shots, stamina and commentary visible together. SOT is saved or scored shots
+over all attempts, recorded once per shot; a keeper catching a pass does not count.
+Team stamina averages the five outfield players, with the controlled player's
+stamina shown separately. The earned combination banner never replaces live commentary.
+Daytime terraces hold 285 fans along the far touchline; the goal camera shows
+66 varied supporters raising scarves in three rows.
 
 Source is separated by real responsibility under `sim/`, `players/`, `ai/`,
 `rules/`, `modes/`, `clubs/`, `stadium/`, `fx/`, `ui/`, `view/` and `audio/`. There are no
@@ -92,6 +97,9 @@ external assets or engine dependencies. Run `node tools/match-test.mjs` for
 simulation regressions and `node tools/rules-test.mjs` for restarts, halves and fouls.
 `node tools/combination-test.mjs` checks real receptions, distinct-player bonuses,
 expiry, turnover resets, give-and-go movement and flight-guide physics.
+`node tools/hud-telemetry-test.mjs` checks on-target attribution, duplicate saves,
+own goals and team-stamina calculation; browser cover checks also measure HUD
+text bounds so added density cannot overlap the pitch or escape the viewport.
 Browser checks are `tools/playtest.mjs` (add `--cup`), `tools/restart-playtest.mjs`
 and `tools/shootout-test.mjs`, with an artifact directory argument.
 

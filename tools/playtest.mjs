@@ -38,7 +38,13 @@ try {
       return originalClear.apply(this, args);
     };
     prototype.fillText = function (value, x, y, ...args) {
-      if (this.canvas.id === 'pitch') window.drawnText.push({ text: value, font: this.font, x, y });
+      if (this.canvas.id === 'pitch') {
+        const matrix = this.getTransform(), metrics = this.measureText(value);
+        const identity = matrix.a === 1 && matrix.d === 1 && matrix.b === 0 && matrix.c === 0 && matrix.e === 0 && matrix.f === 0;
+        window.drawnText.push({ text: value, font: this.font, x, y, identity,
+          bounds: { left: x - metrics.actualBoundingBoxLeft, right: x + metrics.actualBoundingBoxRight,
+            top: y - metrics.actualBoundingBoxAscent, bottom: y + metrics.actualBoundingBoxDescent } });
+      }
       return originalText.call(this, value, x, y, ...args);
     };
   });
@@ -84,12 +90,12 @@ try {
     const m = window.breakwater;
     return { mode: m.mode, time: m.time, half: m.half, restart: m.restart, restartCounts: m.restartCounts, fouls: m.fouls,
       score: m.score, active: m.active, players: m.players, ball: m.ball,
-      freeze: m.freeze, shots: m.shots, passes: m.passes, chain: m.chain, saves: m.saves, charge: m.charge, possession: m.possession,
+      freeze: m.freeze, shots: m.shots, shotsOnTarget: m.shotsOnTarget, passes: m.passes, chain: m.chain, saves: m.saves, charge: m.charge, possession: m.possession,
       links: m.links, combinations: m.combinations, elapsed: m.elapsed,
       tacticalCamera: m.tacticalCamera, replayFrames: m.replay.playback?.length ?? 0 };
   });
   const legibility = [{ name: 'scouting thumbnail', scale: 256 / 960, minimum: 16, samples: scoutingText }];
-  const labelAudits = [];
+  const labelAudits = [], hudAudits = [];
   async function auditShot(name, scale) {
     const samples = await page.evaluate(() => [
       ...window.drawnText.map(t => ({ text: t.text, px: Number(t.font.match(/([0-9.]+)px/)[1]) })),
@@ -100,6 +106,20 @@ try {
     assert.ok(minimum >= 16, `${name} actual contact-sheet text ${minimum}px`);
     legibility.push({ name, scale, minimum, samples });
     if (name === 'cover') {
+      const hud = await page.evaluate(() => window.drawnText.filter(t => t.identity &&
+        (t.y >= 510 || (t.y === 106 && t.x > 590) || (t.y === 59 && t.x === 22))));
+      assert.ok(hud.some(t => t.text.includes('TEAM STAM')));
+      assert.ok(hud.some(t => t.text.includes('SOT')));
+      for (const item of hud) {
+        assert.ok(item.bounds.left >= 0 && item.bounds.right <= 960 && item.bounds.bottom <= 600,
+          `HUD stays inside viewport: ${item.text} ${JSON.stringify(item.bounds)}`);
+        if (item.y >= 510) assert.ok(item.bounds.top >= 510, 'dense HUD never covers pitch actors or labels');
+        if (item.x === 20 && item.y < 580) assert.ok(item.bounds.right < 205, 'stamina stays left of the banner');
+        if (item.x === 215) assert.ok(item.bounds.right <= 944, 'commentary and banner fit their panel');
+        if (item.y === 106) assert.ok(item.bounds.left >= 598 && item.bounds.right <= 944, 'stats fit their top strip');
+        if (item.y === 59) assert.ok(item.bounds.right < 328, 'objective does not touch scoreboard');
+      }
+      hudAudits.push(hud);
       const labels = await page.evaluate(async () => {
         const { layoutPlayerLabels } = await import('/ui/player-labels.js');
         const c = document.querySelector('#pitch').getContext('2d');
@@ -367,7 +387,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, cupRounds, restartCaptures, halftimeCaptures, capturedAttack, capturedGoal, capturedFlight, capturedGiveAndGo, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, cupRounds, restartCaptures, halftimeCaptures, capturedAttack, capturedGoal, capturedFlight, capturedGiveAndGo, coverState, fonts, legibility, labelAudits, hudAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));

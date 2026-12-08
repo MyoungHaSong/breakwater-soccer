@@ -3,11 +3,12 @@ import { polygon, segment } from '../stadium/geometry.js';
 export function drawCrowd(c, match) {
   const celebration = match.freeze > 0;
   const danger = Math.abs(match.ball.x - 480) > 250 && match.ball.z > 3;
+  const jackets = ['#e6c46e', '#ba765d', '#6199bd', '#a09d71'];
   function fan(x, y, i, scale = 1) {
     const wave = Math.sin(match.elapsed * (celebration ? 15 : 4) + i * 2.1);
     const lift = celebration ? (wave + 1) * 2.5 : danger ? Math.max(0, wave) * 1.5 : 0;
-    const kit = i % 9 < 4 ? match.clubs[0].color : i % 9 < 7 ? match.clubs[1].color
-      : i % 2 ? '#efd5a3' : '#bd9ed0';
+    const kit = i % 11 < 5 ? match.clubs[0].color : i % 11 < 8 ? match.clubs[1].color
+      : jackets[i % jackets.length];
     c.fillStyle = '#061e28'; c.fillRect(x - 3 * scale, y + 5, 7 * scale, 3);
     c.fillStyle = kit; c.fillRect(x - 2.5 * scale, y - lift, 5 * scale, 7 * scale);
     c.fillStyle = '#fff4c944'; c.fillRect(x - 2.5 * scale, y - lift, 2 * scale, 5 * scale);
@@ -21,7 +22,7 @@ export function drawCrowd(c, match) {
     const stand = c.createLinearGradient(0, 127 + row * 11, 0, 138 + row * 11);
     stand.addColorStop(0, '#e8dfba'); stand.addColorStop(.3, '#91b2ac'); stand.addColorStop(1, '#416f79');
     c.fillStyle = stand; c.fillRect(100 - row * 3, 127 + row * 11, 760 + row * 6, 11);
-    for (let i = 0; i < 77; i++) fan(108 + i * 9.8, 127 + row * 11, i + row * 37, .85);
+    for (let i = 0; i < 95; i++) fan(108 + i * 7.9, 127 + row * 11, i + row * 43, .85);
   }
   for (let i = 0; i < 27; i++) {
     const y = 183 + i * 11;
@@ -40,22 +41,28 @@ export function drawCrowd(c, match) {
 
 export function drawRaisedScarvesAndFlashes(c, match) {
   const team = 1 - match.restartTeam;
-  for (let row = 0; row < 2; row++) for (let i = 0; i < 18; i++) {
-    const x = 28 + i * 53, y = 176 + row * 55;
-    const jump = Math.max(0, Math.sin(match.elapsed * 12 + i * 1.7)) * 9;
-    const shirt = i % 4 ? match.clubs[team].color : '#f0d6a0';
-    c.fillStyle = '#5d8d92'; c.fillRect(x - 21, y + 18, 43, 14);
-    c.fillStyle = shirt; c.fillRect(x - 10, y - jump, 20, 28);
-    c.fillStyle = i % 3 ? '#e2b88b' : '#a77654';
-    c.beginPath(); c.arc(x, y - 11 - jump, 9, 0, Math.PI * 2); c.fill();
-    segment(c, { x: x - 8, y: y + 5 - jump }, { x: x - 21, y: y - 28 - jump }, shirt, 7);
-    segment(c, { x: x + 8, y: y + 5 - jump }, { x: x + 21, y: y - 28 - jump }, shirt, 7);
-    c.fillStyle = shirt; c.fillRect(x - 23, y - 37 - jump, 46, 9);
-    c.fillStyle = '#f4f2d2'; c.fillRect(x - 17, y - 37 - jump, 6, 9); c.fillRect(x + 11, y - 37 - jump, 6, 9);
+  const coats = [match.clubs[team].color, '#e7bd66', '#cb7e60', '#69a6bc', '#96ad78', '#c7a1bd'];
+  const skin = ['#e2b88b', '#a77654', '#d49c74', '#805844', '#efd1a5'];
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 22; i++) {
+    c.save(); c.translate(18 + i * 44, 160 + row * 42); c.scale(.78, .78);
+    const jump = Math.max(0, Math.sin(match.elapsed * 12 + i * 1.7 + row)) * 9;
+    const shirt = (i + row) % 3 ? match.clubs[team].color : coats[(i + row) % coats.length];
+    c.fillStyle = '#234f60'; c.fillRect(-21, 18, 43, 14);
+    c.fillStyle = '#15384a'; c.fillRect(-8, 18 - jump, 16, 12);
+    c.fillStyle = shirt; c.beginPath(); c.roundRect(-10, -jump, 20, 23, 4); c.fill();
+    c.fillStyle = '#fff0bf55'; c.fillRect(-8, 2 - jump, 3, 15);
+    c.fillStyle = skin[(i + row * 2) % skin.length];
+    c.beginPath(); c.arc(0, -11 - jump, 9, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#263e43'; c.beginPath(); c.arc(0, -14 - jump, 8, Math.PI, Math.PI * 2); c.fill();
+    segment(c, { x: -8, y: 5 - jump }, { x: -21, y: -28 - jump }, shirt, 7);
+    segment(c, { x: 8, y: 5 - jump }, { x: 21, y: -28 - jump }, shirt, 7);
+    c.fillStyle = match.clubs[team].color; c.fillRect(-23, -37 - jump, 46, 9);
+    c.fillStyle = '#f4f2d2'; c.fillRect(-17, -37 - jump, 6, 9); c.fillRect(11, -37 - jump, 6, 9);
     if ((i + row) % 5 === Math.floor(match.elapsed * 8) % 5) {
-      c.fillStyle = '#fffbe3'; c.beginPath(); c.arc(x + 16, y - 11, 5, 0, Math.PI * 2); c.fill();
-      segment(c, { x: x + 16, y: y - 25 }, { x: x + 16, y: y + 3 }, '#fffbe3', 2);
-      segment(c, { x: x + 2, y: y - 11 }, { x: x + 30, y: y - 11 }, '#fffbe3', 2);
+      c.fillStyle = '#fffbe3'; c.beginPath(); c.arc(16, -11, 5, 0, Math.PI * 2); c.fill();
+      segment(c, { x: 16, y: -25 }, { x: 16, y: 3 }, '#fffbe3', 2);
+      segment(c, { x: 2, y: -11 }, { x: 30, y: -11 }, '#fffbe3', 2);
     }
+    c.restore();
   }
 }
