@@ -21,7 +21,9 @@ export function drawControls(c, match) {
       : `${taker.name} #${taker.number} · ${r.kind}`;
     text(c, heading, 20, 544, 24, C.gold);
     const hint = r.age < 1.2 ? 'REFEREE SETTING THE PLAYERS…' : r.team === 1 ? 'OPPONENT RESTART · GET READY TO PRESS'
-      : r.kind === 'THROW-IN' ? 'J / RIGHT CLICK: THROW TO TEAMMATE' : 'J PASS · AIM + HOLD / RELEASE K: SHOOT';
+      : r.kind === 'THROW-IN' ? 'J / RIGHT CLICK: THROW TO TEAMMATE'
+      : r.kind === 'GOAL KICK' ? 'J / RIGHT CLICK: GOAL KICK TO TEAMMATE'
+      : 'J PASS · AIM + HOLD / RELEASE K: SHOOT';
     text(c, hint, 20, 578, 24, C.cream);
     return;
   }

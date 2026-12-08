@@ -26,17 +26,26 @@ export function passChainMarkers(match) {
 }
 
 export function drawNumberedPassChain(c, match) {
-  if (match.mode !== 'playing' || match.freeze > 0) return;
+  if (match.mode !== 'playing' || match.freeze > 0 || match.isReplay) return;
   c.save();
-  for (const { link, a, b, x, y, onLine } of passChainMarkers(match)) {
+  const markers = passChainMarkers(match);
+  for (const { link, a, b, x, y, onLine } of markers) {
     c.globalAlpha = Math.min(.9, link.life / 2);
     arrow(c, a, b, '#ffe09e', 4);
     line(c, onLine, { x, y }, '#ffe09e', 2);
+  }
+  const last = match.links.at(-1), shooter = match.players[match.ball.lastPlayer];
+  if (last && shooter?.team === 0 && match.ball.owner < 0 && match.ball.passTeam == null) {
+    c.setLineDash([8, 6]);
+    line(c, project(last.to.x, last.to.y), project(shooter.x, shooter.y), '#ffe09eaa', 3);
+    c.setLineDash([]);
+  }
+  for (const { link, x, y } of markers) {
+    c.globalAlpha = Math.min(.9, link.life / 2);
     ellipse(c, x, y, 15, 15, '#102e39', '#ffe09e', 2);
     text(c, String(link.number), x, y + 7, 20, '#ffe09e', 'center', 900);
   }
   c.restore();
-  if (match.isReplay) return;
   const owner = match.players[match.ball.owner], active = match.players[match.active];
   if (owner?.team === 0 && !owner.keeper) {
     const target = bestPassTarget(match, owner);

@@ -4,12 +4,14 @@ import { resolve, extname } from 'node:path';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { project } from '../game/stadium/perspective.js';
+import { closingPresser } from '../game/fx/press-ball-carrier.js';
 
 const root = resolve(import.meta.dirname, '..');
 const require = createRequire('/home/choo2/.cache/plannet-stats-visible-verify/node_modules/entry.cjs');
 const { chromium } = require('playwright');
 const artifacts = process.argv[2] ?? resolve(root, '../soccer/playtest');
 const cupMode = process.argv.includes('--cup');
+const minimumCoverPasses = cupMode ? 3 : 1;
 mkdirSync(artifacts, { recursive: true });
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
 const server = createServer((req, res) => {
@@ -76,6 +78,7 @@ try {
   await page.keyboard.press('q');
   assert.equal(await page.evaluate(() => window.breakwater.shotStyle), 'curl');
   await page.keyboard.press('q');
+  await page.keyboard.press('1');
   const state = () => page.evaluate(() => {
     const m = window.breakwater;
     return { mode: m.mode, time: m.time, half: m.half, restart: m.restart, restartCounts: m.restartCounts, fouls: m.fouls,
@@ -174,9 +177,11 @@ try {
     }
     const dir = m.half === 1 ? 1 : -1;
     const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
-    const flightQuality = m.ball.z * 3 - Math.abs(attackX - 715) * .4 - Math.abs(m.ball.y - 325) * .3;
-    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0 && m.chain >= 3 && m.links.length === 3
-      && attackX > 650 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
+    const flightQuality = (closingPresser(m) ? 500 : 0) + m.ball.z * 3
+      - Math.abs(attackX - 660) * .2 - Math.abs(m.ball.y - 325) * .2;
+    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0
+      && m.chain >= minimumCoverPasses && m.links.length >= minimumCoverPasses
+      && attackX > 560 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
       capturedFlight = true; bestFlight = flightQuality; coverState = m;
@@ -202,7 +207,7 @@ try {
     if (owner?.id === p.id) {
       const progress = m.half === 1 ? p.x : 960 - p.x;
       const nearestDefender = Math.min(...m.players.filter(q => q.team !== p.team).map(q => Math.hypot(q.x - p.x, q.y - p.y)));
-      const requiredPasses = capturedFlight ? 1 : 3;
+      const requiredPasses = capturedFlight ? 1 : (capturedGoal || m.time > 70 ? minimumCoverPasses : 1);
       if (m.chain < requiredPasses && (progress > 350 + m.chain * 85 || nearestDefender < 50)) {
         const receivers = m.players.filter(q => q.team === p.team && !q.keeper && q.id !== p.id).map(q => ({
           player: q, value: (q.x - p.x) * dir * .65
@@ -268,7 +273,7 @@ try {
     if (round < 2) {
       await page.keyboard.press('Enter'); await page.clock.runFor(100);
       assert.equal(await page.evaluate(() => window.breakwater.clubs[1].name), ['KESTRELS', 'ORCHIDS'][round]);
-      await page.keyboard.press('3');
+      await page.keyboard.press('1');
     }
   }
   }

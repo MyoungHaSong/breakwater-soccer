@@ -24,17 +24,41 @@ import { layoutPlayerLabels } from '../game/ui/player-labels.js';
 import { crossedBoundary, boundaryDecision } from '../game/rules/boundary.js';
 import { takeRestart } from '../game/rules/restarts.js';
 import { resumeSecondHalf } from '../game/rules/halves.js';
+import { passChainMarkers } from '../game/fx/pass-chain-arrows.js';
+import { closingPresser } from '../game/fx/press-ball-carrier.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
 function live() { const m = createMatch(); startMatch(m); return m; }
 function frames(m, count, input = {}) { for (let i = 0; i < count; i++) stepMatch(m, input, 1 / 120); }
 
+test('numbered pass markers preserve completed events and separate repeated routes', () => {
+  const m = live();
+  m.links = [1, 2, 3].map(number => ({ from: { x: 400, y: 220 }, to: { x: 650, y: 410 }, number, life: 10 }));
+  const before = JSON.stringify(m), markers = passChainMarkers(m);
+  assert.equal(JSON.stringify(m), before);
+  assert.deepEqual(markers.map(p => p.link.number), [1, 2, 3]);
+  for (const a of markers) for (const b of markers) if (a !== b) {
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 37, 'each pass number is readable');
+  }
+  m.players[0].completed = 0;
+  m.links = []; assert.deepEqual(passChainMarkers(m), [], 'no arrows without completed passes');
+});
+test('press cue appears only for an opponent actually closing on the carrier', () => {
+  const m = live(), p = m.players[5], owner = m.players[0];
+  p.x = owner.x + 55; p.y = owner.y; p.vx = -100; p.vy = 0;
+  assert.equal(closingPresser(m).p.id, 5);
+  p.vx = 100; assert.equal(closingPresser(m), null);
+  p.vx = -100; m.restart = { kind: 'CORNER' }; assert.equal(closingPresser(m), null);
+  m.restart = null; m.isReplay = true; assert.equal(closingPresser(m), null);
+});
+
 test('clustered labels keep every identity, focus live states and avoid the action', () => {
   const m = live();
   const measure = text => text.length * 13;
   for (const clustered of [false, true]) {
     if (clustered) for (const p of m.players) { p.x = 600 + p.id * 2; p.y = 300 + p.id * 2; }
+    m.ball.z = clustered ? 25 : 0;
     const before = JSON.stringify(m);
     const labels = layoutPlayerLabels(m, measure), ball = project(m.ball.x, m.ball.y, m.ball.z);
     assert.equal(JSON.stringify(m), before, 'label layout does not change match state');
@@ -54,6 +78,8 @@ test('clustered labels keep every identity, focus live states and avoid the acti
         assert.ok(a.x + 19 <= b.x || a.x - 19 >= b.x + b.w || a.y + 6 <= b.y || a.y - 50 >= b.y + b.h);
       }
       assert.ok(ball.x + 18 <= b.x || ball.x - 18 >= b.x + b.w || ball.y + 18 <= b.y || ball.y - 18 >= b.y + b.h);
+      const ground = project(m.ball.x, m.ball.y);
+      assert.ok(ground.x + 19 <= b.x || ground.x - 19 >= b.x + b.w || ground.y + 12 <= b.y || ground.y - 12 >= b.y + b.h);
     }
   }
   m.freeze = 1; assert.deepEqual(layoutPlayerLabels(m, measure), []);
