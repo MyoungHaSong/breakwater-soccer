@@ -138,7 +138,7 @@ try {
     for (const key of wanted) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
   }
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, capturedReplay = false, chargeAge = 0, passDelay = 0;
-  let bestFlight = -Infinity, coverState = null, capturedGiveAndGo = false;
+  let bestFlight = -Infinity, bestRun = -Infinity, coverState = null, capturedGiveAndGo = false;
   const restartCaptures = [], halftimeCaptures = [];
   const decisions = [];
   const cupRounds = [];
@@ -179,8 +179,10 @@ try {
     }
     const dir = m.half === 1 ? 1 : -1;
     const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
-    if (!capturedGiveAndGo && m.freeze <= 0 && combinationShotBonus(m, 0) >= .12
-      && m.players.some(p => p.team === 0 && giveAndGoTarget(m, p))) {
+    const runLength = Math.max(0, ...m.players.filter(p => p.team === 0 && giveAndGoTarget(m, p))
+      .map(p => Math.hypot(p.oneTwo.x - p.x, p.oneTwo.y - p.y)));
+    if (m.freeze <= 0 && m.ball.passTeam === 0 && combinationShotBonus(m, 0) >= .12
+      && runLength > 70 && runLength > bestRun) {
       await hold([]);
       await page.keyboard.press('t'); await page.clock.runFor(20);
       const camera = await state();
@@ -192,6 +194,7 @@ try {
       await page.keyboard.press('t'); await page.clock.runFor(20);
       assert.equal((await state()).tacticalCamera, false);
       capturedGiveAndGo = true;
+      bestRun = runLength;
       continue;
     }
     const flightQuality = (closingPresser(m) ? 500 : 0) + (m.ball.shot?.bonus ?? 0) * 1000 + m.ball.z * 3
@@ -223,6 +226,10 @@ try {
       }
       await page.clock.runFor(250); continue;
     }
+    if (m.ball.owner < 0 && m.ball.passTeam === 0) {
+      await hold([]);
+      await page.clock.runFor(100); continue;
+    }
     const p = m.players[m.active], owner = m.players[m.ball.owner];
     decisions.push({ time: m.time, x: p.x, y: p.y, owned: owner?.id === p.id, charge: m.charge,
       chain: m.chain, links: m.links.length, ballHeight: m.ball.z });
@@ -242,7 +249,7 @@ try {
         })).sort((a, b) => b.value - a.value);
         const aim = project(receivers[0].player.x, receivers[0].player.y);
         await hold([]); await page.mouse.click(aim.x, aim.y, { button: 'right' }); passDelay = tick;
-        await page.clock.runFor(700); continue;
+        await page.clock.runFor(120); continue;
       }
       if (movePasses >= requiredPasses && progress > 560 && p.y > 180 && p.y < 470) {
         const keeper = m.players.find(q => q.team === 1 && q.keeper);
@@ -251,6 +258,7 @@ try {
         wanted.push('k'); chargeAge += .16;
         if (chargeAge > .48) {
           await hold([]); chargeAge = 0;
+          await page.clock.runFor(70); continue;
         } else {
           if (!capturedAttack && chargeAge > .25) {
             await page.screenshot({ path: resolve(artifacts, 'attack.jpg'), type: 'jpeg', quality: 90 });
@@ -280,7 +288,7 @@ try {
       wanted.push('l');
       await hold(wanted);
     }
-    await page.clock.runFor(160);
+    await page.clock.runFor(m.ball.owner < 0 && m.ball.shot ? 60 : 160);
   }
   if (cupMode) {
     await hold([]);
