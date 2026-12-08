@@ -46,7 +46,7 @@ export function drawRaisedScarvesAndFlashes(c, match) {
   for (let row = 0; row < 3; row++) for (let i = 0; i < 22; i++) {
     c.save(); c.translate(18 + i * 44, 160 + row * 42); c.scale(.78, .78);
     const jump = Math.max(0, Math.sin(match.elapsed * 12 + i * 1.7 + row)) * 9;
-    const shirt = (i + row) % 3 ? match.clubs[team].color : coats[(i + row) % coats.length];
+    const shirt = (i + row) % 3 ? match.clubs[team].color : coats[(Math.floor((i + row) / 3) + row) % coats.length];
     c.fillStyle = '#234f60'; c.fillRect(-21, 18, 43, 14);
     c.fillStyle = '#15384a'; c.fillRect(-8, 18 - jump, 16, 12);
     c.fillStyle = shirt; c.beginPath(); c.roundRect(-10, -jump, 20, 23, 4); c.fill();

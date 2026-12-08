@@ -54,7 +54,7 @@ export function drawControls(c, match) {
   const commentary = match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · BUILD THE NEXT MOVE`;
   text(c, commentary, 215, 555, 20, '#fff0cc');
   text(c, 'J PASS + RUN · E THROUGH · HOLD K SHOOT · T VIEW', 215, 577, 20, '#dce9dc');
-  text(c, '6v6 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 599, 20, '#b6d7d1');
+  text(c, '6v6 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 595, 20, '#b6d7d1');
 }
 
 export function averageOutfieldStamina(match, team) {
