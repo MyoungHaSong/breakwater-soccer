@@ -1,9 +1,25 @@
 import assert from 'node:assert/strict';
-import { createMatch, startMatch, stepMatch, passBall, shootBall, switchPlayer } from '../game/match.js';
-import { advanceBall, FIELD } from '../game/physics.js';
-import { project, unproject } from '../game/stadium.js';
-import { CLUBS, createCup, recordCupResult, cupStanding } from '../game/cup.js';
-import { moveTeamAI } from '../game/tactics.js';
+import { createMatch } from '../game/modes/quick.js';
+import { startMatch } from '../game/modes/kickoff.js';
+import { stepMatch } from '../game/sim/tick.js';
+import { passBall } from '../game/sim/passing.js';
+import { shootBall } from '../game/sim/shooting.js';
+import { switchPlayer } from '../game/players/switch.js';
+import { advanceBall } from '../game/sim/ball-flight.js';
+import { FIELD } from '../game/sim/field.js';
+import { project, unproject } from '../game/stadium/perspective.js';
+import { CLUBS } from '../game/clubs/roster.js';
+import { createCup } from '../game/modes/cup.js';
+import { recordCupResult } from '../game/modes/cup-results.js';
+import { cupStanding } from '../game/modes/cup-standing.js';
+import { moveTeamAI } from '../game/ai/team-shape.js';
+import { createShootout } from '../game/modes/penalties.js';
+import { shootoutWinner } from '../game/modes/penalty-winner.js';
+import { releasePenalty } from '../game/sim/penalty-kick.js';
+import { divePenalty } from '../game/players/penalty-dive.js';
+import { stepShootout } from '../game/sim/penalty-tick.js';
+import { replayView } from '../game/fx/replay-view.js';
+import { matchHonours } from '../game/ui/honours.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -75,7 +91,13 @@ test('goal freezes play, celebrates and gives opponents kickoff', () => {
   const time = m.time;
   frames(m, 100);
   assert.equal(m.time, time);
-  frames(m, 200);
+  assert.ok(m.replay.playback.length > 0);
+  frames(m, 100);
+  const view = replayView(m);
+  assert.equal(view.isReplay, true);
+  assert.notEqual(view.ball, m.ball, 'replay uses recorded coordinates, not live state');
+  assert.equal(m.score[0], 1, 'replay never scores twice');
+  frames(m, 350);
   assert.equal(m.ball.owner, 5);
 });
 test('keeper saves a reachable low shot', () => {
@@ -173,5 +195,53 @@ test('three whole matches stay finite and finish with active opponents', () => {
     assert.ok(m.shots[1] > 0);
     console.log(`  seed ${seed}: ${m.score}, shots ${m.shots}, passes ${m.passes}, saves ${m.saves}`);
   }
+});
+test('shootout winner respects early clinches and paired sudden death', () => {
+  const s = createShootout();
+  s.kicks = [[true, true, true], [false, false, false]]; s.score = [3, 0];
+  assert.equal(shootoutWinner(s), 0);
+  s.kicks = [Array(6).fill(true), Array(5).fill(true)]; s.score = [6, 5];
+  assert.equal(shootoutWinner(s), null);
+  s.kicks[1].push(false);
+  assert.equal(shootoutWinner(s), 0);
+  s.score = [5, 6]; assert.equal(shootoutWinner(s), 1);
+});
+test('penalty kick flight, dive commitment, pause and result are physical', () => {
+  const m = live(); m.shootout = createShootout();
+  const s = m.shootout;
+  for (let i = 0; i < 100; i++) stepShootout(m, { x: 1, shooting: true }, 1 / 120);
+  assert.ok(s.aim > .6 && s.power > .5);
+  assert.equal(releasePenalty(m), true); assert.equal(releasePenalty(m), false);
+  stepShootout(m, {}, 1 / 120); assert.ok(s.flight > 0 && s.flight < 1);
+  m.mode = 'paused'; const age = s.age; stepShootout(m, {}, .03); assert.equal(s.age, age);
+  m.mode = 'playing';
+  for (let i = 0; i < 300; i++) stepShootout(m, {}, 1 / 120);
+  assert.equal(s.kicks[0].length, 1); assert.equal(s.turn, 1);
+  assert.equal(divePenalty(m, -1), true); assert.equal(divePenalty(m, 1), false);
+  for (let i = 0; i < 400; i++) stepShootout(m, {}, 1 / 120);
+  assert.equal(s.kicks[1].length, 1);
+  assert.ok(s.history.every(k => Number.isFinite(k.shot.x + k.keeper)));
+});
+test('complete shootouts finish from real kicks without assigned scores', () => {
+  for (const seed of [1, 7, 31]) {
+    const m = createMatch(seed); startMatch(m); m.shootout = createShootout();
+    for (let i = 0; i < 36000 && m.mode !== 'ended'; i++) {
+      const s = m.shootout;
+      if (s.turn === 0 && s.phase === 'aim' && s.power >= .7) releasePenalty(m);
+      if (s.turn === 1 && s.phase === 'flight') divePenalty(m, Math.sign(s.shot.x));
+      stepShootout(m, { x: m.shootout.aim < .77 ? 1 : 0, shooting: true }, 1 / 120);
+    }
+    assert.equal(m.mode, 'ended');
+    assert.notEqual(m.shootout.winner, null);
+    assert.deepEqual(m.score, m.shootout.kicks.map(k => k.filter(Boolean).length));
+  }
+});
+test('ratings and player of match are earned by live events', () => {
+  const m = live(), target = m.players[2];
+  passBall(m, m.players[0], target); frames(m, 80);
+  assert.ok(m.players[0].completed >= 1);
+  const honours = matchHonours(m);
+  assert.ok(honours.players.find(p => p.id === 0).rating > 6);
+  assert.equal(honours.star.id, 0);
 });
 console.log(`${passed} behavioral tests passed`);

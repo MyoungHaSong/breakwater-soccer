@@ -42,3 +42,5 @@ h2 { font-size: 5.5cqw; margin: 1cqw 0; line-height: 1; }
 #cupResults[hidden] { display: none; }
 #result.cup-result .eyebrow { margin: 0; }
 #result button { padding: .7cqw 1cqw; }
+.launch { display: flex; gap: 1cqw; }
+.launch button { flex: 1; }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a202b">
-  <title>BREAKWATER · Harbour Night League</title>
+  <title>BREAKWATER · Ternwick 1986: The Last Ferry Cup</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -12,16 +12,20 @@
   <main id="arena" aria-label="Breakwater soccer game">
     <canvas id="pitch" width="960" height="600" aria-label="Soccer pitch. Your selected club attacks the right goal."></canvas>
     <section id="menu" class="panel">
-      <p class="eyebrow">4 CLUBS · 3 TACTICS · 3 SHOT STYLES</p>
-      <h1>BREAKWATER<span>THE HARBOUR CUP</span></h1>
+      <p class="eyebrow">TERNWICK · 1986 · THE LAST FERRY HOME</p>
+      <h1>BREAKWATER<span>THE WORKERS’ FERRY CUP</span></h1>
       <div class="choices" aria-label="Match mode">
         <button id="quickMode" aria-pressed="true">QUICK MATCH · 90s</button>
-        <button id="cupMode" aria-pressed="false">HARBOUR CUP · 3 ROUNDS</button>
+        <button id="cupMode" aria-pressed="false">CUP · 3 ROUNDS</button>
+        <button id="penaltyMode" aria-pressed="false">PENALTY SHOOTOUT</button>
       </div>
       <div id="clubs" class="choices" aria-label="Choose your club"></div>
       <p id="clubStyle" class="intro"></p>
       <p id="modeRules" class="instructions">Most goals wins. Attack the right goal.</p>
-      <button id="kickoff">KICK OFF <span>↵ ENTER</span></button>
+      <div class="launch">
+        <button id="scout">SCOUT RIVALS · TACTICS</button>
+        <button id="kickoff">KICK OFF <span>↵ ENTER</span></button>
+      </div>
       <p class="tutorial">WASD move · J pass · E through · hold K shoot · Q shot style<br>1 hold · 2 wide · 3 press · Space sprint · L tackle / switch<br>Mouse aim + click shoot · right-click pass · P pause · M sound</p>
     </section>
     <section id="pause" class="panel compact" hidden>
@@ -29,6 +33,7 @@
       <p>The match clock is stopped.</p>
       <button id="resume">RESUME · P</button>
       <button id="restartPause" class="secondary">NEW MATCH</button>
+      <button id="pauseHome" class="secondary">CLUBHOUSE · H</button>
     </section>
     <section id="result" class="panel compact" hidden>
       <p class="eyebrow">THE FINAL WHISTLE</p>

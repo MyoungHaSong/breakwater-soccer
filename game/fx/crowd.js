@@ -1,0 +1,35 @@
+import { polygon, segment } from '../stadium/geometry.js';
+
+export function drawCrowd(c, match) {
+  const celebration = match.freeze > 0;
+  const danger = Math.abs(match.ball.x - 480) > 250 && match.ball.z > 3;
+  function fan(x, y, i, scale = 1) {
+    const wave = Math.sin(match.elapsed * (celebration ? 15 : 4) + i * 2.1);
+    const lift = celebration ? (wave + 1) * 2.5 : danger ? Math.max(0, wave) * 1.5 : 0;
+    const kit = i % 7 < 4 ? match.clubs[0].color : i % 7 < 6 ? match.clubs[1].color : '#e6d0a0';
+    c.fillStyle = '#061e28'; c.fillRect(x - 3 * scale, y + 5, 7 * scale, 3);
+    c.fillStyle = kit; c.fillRect(x - 2.5 * scale, y - lift, 5 * scale, 7 * scale);
+    c.fillStyle = i % 3 ? '#e2b88b' : '#a77654'; c.beginPath(); c.arc(x, y - 2 - lift, 2.3 * scale, 0, Math.PI * 2); c.fill();
+    if (celebration || (danger && i % 3 === 0)) {
+      segment(c, { x: x - 2, y: y + 1 - lift }, { x: x - 6 * scale, y: y - 5 - lift }, kit, 2);
+      segment(c, { x: x + 2, y: y + 1 - lift }, { x: x + 6 * scale, y: y - 5 - lift }, kit, 2);
+    }
+  }
+  for (let row = 0; row < 3; row++) {
+    c.fillStyle = '#091f2d'; c.fillRect(100 - row * 3, 127 + row * 11, 760 + row * 6, 9);
+    for (let i = 0; i < 77; i++) fan(108 + i * 9.8, 127 + row * 11, i + row * 37, .85);
+  }
+  for (let i = 0; i < 27; i++) {
+    const y = 183 + i * 11;
+    if (y > 265 && y < 382) continue;
+    fan(100 - (y - 170) * .21, y, i + 40, .9);
+    fan(860 + (y - 170) * .21, y, i + 61, .9);
+  }
+  segment(c, { x: 97, y: 159 }, { x: 863, y: 159 }, '#c5ac76', 2);
+  // Pennants flutter in normal play and visibly whip when the crowd celebrates.
+  for (let i = 0; i < 12; i++) {
+    const x = 137 + i * 62, y = 120;
+    const flutter = Math.sin(match.elapsed * 5 + i) * 3;
+    polygon(c, [{ x, y }, { x: x + 24, y }, { x: x + 12 + flutter, y: y + 10 }], match.clubs[i % 2].color);
+  }
+}

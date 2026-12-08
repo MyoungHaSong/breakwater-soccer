@@ -1,16 +1,28 @@
-import { createMatch, startMatch, stepMatch, passBall, shootBall, switchPlayer } from './match.js';
-import { bestPassTarget } from './tactics.js';
-import { createRenderer } from './render.js';
-import { unproject } from './stadium.js';
-import { createAudio } from './audio.js';
-import { CLUBS, createCup, recordCupResult, cupStanding } from './cup.js';
+import { createMatch } from './modes/quick.js';
+import { startMatch } from './modes/kickoff.js';
+import { stepMatch } from './sim/tick.js';
+import { passBall } from './sim/passing.js';
+import { shootBall } from './sim/shooting.js';
+import { switchPlayer } from './players/switch.js';
+import { bestPassTarget } from './ai/pass-selection.js';
+import { createRenderer } from './view/render.js';
+import { unproject } from './stadium/perspective.js';
+import { createAudio } from './audio/synth.js';
+import { CLUBS } from './clubs/roster.js';
+import { createCup } from './modes/cup.js';
+import { recordCupResult } from './modes/cup-results.js';
+import { cupStanding } from './modes/cup-standing.js';
+import { createShootout } from './modes/penalties.js';
+import { stepShootout } from './sim/penalty-tick.js';
+import { releasePenalty } from './sim/penalty-kick.js';
+import { divePenalty } from './players/penalty-dive.js';
 
 const canvas = document.querySelector('#pitch');
 const render = createRenderer(canvas);
 const sound = createAudio();
 const keys = new Set();
 let match = createMatch(), mouseAim = null, mouseShooting = false;
-let selectedClub = 0, selectedMode = 'quick', cup = null, resultRecorded = false;
+let selectedClub = 0, selectedMode = 'quick', selectedShape = 'wide', cup = null, resultRecorded = false;
 let accumulator = 0, previous = performance.now();
 const menu = document.querySelector('#menu');
 const pause = document.querySelector('#pause');
@@ -23,8 +35,10 @@ function newMatch(continueCup = false) {
   const round = cup?.results.length ?? 0;
   match = createMatch(712 + round * 97 + selectedClub * 13, {
     club: selectedClub, opponent: cup ? cup.opponents[round] : (selectedClub + 1) % 4,
-    competition: cup ? `HARBOUR CUP · ROUND ${round + 1}/3` : 'QUICK MATCH · 90 SECONDS', cup
+    competition: cup ? `FERRY CUP ${round + 1}/3 · TARGET 7PTS` : 'LAST FERRY · 90 SECOND DERBY', cup
   });
+  if (selectedMode === 'penalty') match.shootout = createShootout();
+  match.shape[0] = selectedShape;
   resultRecorded = false;
   keys.clear(); mouseShooting = false; mouseAim = null;
   startMatch(match);
@@ -42,13 +56,17 @@ function chooseMode(mode) {
   selectedMode = mode;
   document.querySelector('#quickMode').setAttribute('aria-pressed', String(mode === 'quick'));
   document.querySelector('#cupMode').setAttribute('aria-pressed', String(mode === 'cup'));
-  document.querySelector('#modeRules').textContent = mode === 'cup'
+  document.querySelector('#penaltyMode').setAttribute('aria-pressed', String(mode === 'penalty'));
+  document.querySelector('#modeRules').textContent = mode === 'penalty'
+    ? 'Five kicks each, then sudden death. Arrows aim; hold K to shoot. A / D dive, W centre.'
+    : mode === 'cup'
     ? 'Beat the three rival clubs. 3 points for a win, 1 for a draw. Earn 7 to lift the cup.'
     : 'Most goals wins. Attack the right goal. Each match lasts 90 seconds.';
 }
 
 function chooseClub(index) {
   selectedClub = index;
+  selectedShape = CLUBS[index].shape;
   for (const [i, button] of [...document.querySelector('#clubs').children].entries()) {
     button.setAttribute('aria-pressed', String(i === index));
   }
@@ -78,6 +96,7 @@ function toggleSound() {
 }
 
 function releaseShot() {
+  if (match.shootout) { releasePenalty(match); return; }
   const p = match.players[match.active];
   let target = mouseAim;
   if (!target && (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('ArrowDown') || keys.has('KeyS'))) {
@@ -88,6 +107,7 @@ function releaseShot() {
 }
 
 function makePass(through = false) {
+  if (match.shootout) return;
   const p = match.players[match.active];
   passBall(match, p, bestPassTarget(match, p, mouseAim), through);
   match.charge = 0;
@@ -97,17 +117,24 @@ window.addEventListener('keydown', event => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(event.code)) event.preventDefault();
   if (event.repeat) return;
   keys.add(event.code);
-  if (event.code === 'Enter' && (match.mode === 'menu' || match.mode === 'ended')) newMatch(match.mode === 'ended');
+  if (match.shootout && match.mode === 'playing' && match.shootout.turn === 1) {
+    if (['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'KeyW', 'ArrowUp'].includes(event.code)) {
+      divePenalty(match, ['KeyA', 'ArrowLeft'].includes(event.code) ? -1 : ['KeyD', 'ArrowRight'].includes(event.code) ? 1 : 0);
+    }
+  }
+  if (event.code === 'Enter' && ['menu', 'lineup', 'ended'].includes(match.mode)) newMatch(match.mode === 'ended');
   else if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
   else if (event.code === 'KeyM') toggleSound();
   else if (event.code === 'KeyJ') makePass();
   else if (event.code === 'KeyE') makePass(true);
-  else if (event.code === 'KeyH' && match.mode === 'ended') showClubhouse();
+  else if (event.code === 'KeyH' && ['ended', 'lineup', 'paused'].includes(match.mode)) showClubhouse();
+  else if (event.code === 'KeyR' && match.freeze > 0 && match.replay.playback) match.freeze = .01;
   else if (event.code === 'KeyQ' && match.mode === 'playing') {
     const styles = ['lift', 'chip', 'curl'];
     match.shotStyle = styles[(styles.indexOf(match.shotStyle) + 1) % styles.length];
-  } else if (['Digit1', 'Digit2', 'Digit3'].includes(event.code) && match.mode === 'playing') {
+  } else if (['Digit1', 'Digit2', 'Digit3'].includes(event.code) && ['playing', 'lineup'].includes(match.mode)) {
     match.shape[0] = ['hold', 'wide', 'press'][Number(event.code.at(-1)) - 1];
+    selectedShape = match.shape[0];
     match.message = `${match.shape[0].toUpperCase()} SHAPE · ${match.shape[0] === 'hold' ? 'PROTECT THE COUNTER' : match.shape[0] === 'wide' ? 'FIND THE WING RUN' : 'HUNT TOGETHER'}`;
     match.messageTime = 3;
   }
@@ -121,8 +148,17 @@ window.addEventListener('keyup', event => {
 canvas.addEventListener('pointermove', event => {
   const r = canvas.getBoundingClientRect();
   mouseAim = unproject((event.clientX - r.left) / r.width * 960, (event.clientY - r.top) / r.height * 600);
+  if (match.shootout?.phase === 'aim' && match.shootout.turn === 0) {
+    const s = match.shootout;
+    s.aim = Math.max(-1.08, Math.min(1.08, ((event.clientX - r.left) / r.width * 960 - 480) / 275));
+    s.height = Math.max(.08, Math.min(1.1, (440 - (event.clientY - r.top) / r.height * 600) / 175));
+  }
 });
 canvas.addEventListener('pointerdown', event => {
+  if (match.shootout?.turn === 1) {
+    const r = canvas.getBoundingClientRect(), x = (event.clientX - r.left) / r.width;
+    divePenalty(match, x < .4 ? -1 : x > .6 ? 1 : 0); return;
+  }
   if (event.button === 0) { mouseShooting = true; canvas.setPointerCapture(event.pointerId); }
   if (event.button === 2) makePass();
 });
@@ -133,12 +169,17 @@ canvas.addEventListener('contextmenu', event => event.preventDefault());
 window.addEventListener('blur', () => { if (match.mode === 'playing') togglePause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && match.mode === 'playing') togglePause(); });
 document.querySelector('#kickoff').addEventListener('click', () => newMatch());
+document.querySelector('#scout').addEventListener('click', () => {
+  match.mode = 'lineup'; match.shape[0] = selectedShape; menu.hidden = true;
+});
 document.querySelector('#resume').addEventListener('click', togglePause);
 document.querySelector('#restartPause').addEventListener('click', () => newMatch(Boolean(cup)));
+document.querySelector('#pauseHome').addEventListener('click', showClubhouse);
 document.querySelector('#rematch').addEventListener('click', () => newMatch(true));
 document.querySelector('#home').addEventListener('click', showClubhouse);
 document.querySelector('#quickMode').addEventListener('click', () => chooseMode('quick'));
 document.querySelector('#cupMode').addEventListener('click', () => chooseMode('cup'));
+document.querySelector('#penaltyMode').addEventListener('click', () => chooseMode('penalty'));
 document.querySelector('#sound').addEventListener('click', toggleSound);
 
 function showFullTime() {
@@ -164,7 +205,11 @@ function showFullTime() {
       return row;
     }));
   }
-  result.hidden = false;
+  if (match.shootout) {
+    document.querySelector('#verdict').textContent = us > them ? 'ICE IN YOUR VEINS' : 'THE TIDE TURNS';
+    document.querySelector('#matchStats').textContent = `PENALTIES · ${match.shootout.kicks[0].length} KICKS EACH`;
+  }
+  result.hidden = !match.shootout;
 }
 
 function frame(now) {
@@ -176,12 +221,13 @@ function frame(now) {
       y: Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')),
       sprint: keys.has('Space'), press: keys.has('KeyL'), shooting: keys.has('KeyK') || mouseShooting
     };
-    stepMatch(match, input, 1 / 120);
+    if (match.shootout) stepShootout(match, input, 1 / 120);
+    else stepMatch(match, input, 1 / 120);
     accumulator -= 1 / 120;
   }
   for (const event of match.events.splice(0)) sound.play(event);
-  if (match.mode === 'ended' && result.hidden) showFullTime();
-  document.querySelector('#sound').hidden = match.freeze > 0 || match.mode === 'ended';
+  if (match.mode === 'ended' && !resultRecorded) { showFullTime(); resultRecorded = true; }
+  document.querySelector('#sound').hidden = match.freeze > 0 || ['ended', 'lineup'].includes(match.mode);
   render(match);
   requestAnimationFrame(frame);
 }
