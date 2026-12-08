@@ -14,6 +14,7 @@ import { drawPlayerLabels } from '../ui/player-labels.js';
 import { drawScouting } from '../ui/scouting.js';
 import { drawMatchReport } from '../ui/match-report.js';
 import { drawRestart } from '../ui/restart-banner.js';
+import { drawHalftime } from '../ui/halftime-card.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -22,6 +23,7 @@ export function createRenderer(canvas) {
   drawStadium(background.getContext('2d'));
   return match => {
     if (match.mode === 'lineup') { drawScouting(ctx, match); return; }
+    if (match.mode === 'halftime') { drawHalftime(ctx, match); return; }
     if (match.mode === 'ended' && !match.shootout) { drawMatchReport(ctx, match); return; }
     if (match.shootout) { drawPenalty(ctx, match); return; }
     match = replayView(match);

@@ -13,6 +13,7 @@ import { chooseAIAction } from '../ai/decisions.js';
 import { recordFrame } from '../fx/replay-record.js';
 import { crossedBoundary, boundaryDecision } from '../rules/boundary.js';
 import { beginRestart, stepRestart } from '../rules/restarts.js';
+import { advanceMatchClock } from '../rules/halves.js';
 
 export function stepMatch(match, input, dt) {
   if (match.mode !== 'playing') return;
@@ -29,8 +30,7 @@ export function stepMatch(match, input, dt) {
     return;
   }
   if (match.restart) { stepRestart(match, input, dt); return; }
-  match.time = Math.max(0, match.time - dt);
-  if (match.time === 0) { match.mode = 'ended'; match.charge = 0; match.events.push('whistle'); return; }
+  if (advanceMatchClock(match, dt)) return;
   const active = match.players[match.active];
   match.press = Boolean(input.press);
   const run = active.runTo;

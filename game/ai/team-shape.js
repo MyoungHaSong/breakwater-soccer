@@ -1,6 +1,7 @@
 import { FIELD } from '../sim/field.js';
 import { clamp, distance } from '../sim/math.js';
 import { movePlayer } from '../players/movement.js';
+import { attackDirection } from '../rules/ends.js';
 
 export function moveTeamAI(match, dt) {
   const { players, ball } = match;
@@ -9,11 +10,11 @@ export function moveTeamAI(match, dt) {
     .sort((a, b) => distance(a, carrier ?? ball) - distance(b, carrier ?? ball))[0]);
   for (const p of players) {
     if (p.id === match.active) continue;
-    const dir = p.team === 0 ? 1 : -1;
+    const dir = attackDirection(match, p.team);
     const shape = match.shape[p.team];
     let tx = p.homeX, ty = p.homeY, sprint = false;
     if (p.keeper) {
-      tx = p.team === 0 ? 119 : 841;
+      tx = dir > 0 ? 119 : 841;
       const wanted = clamp(ball.y, FIELD.goalTop + 12, FIELD.goalBottom - 12);
       // A keeper reads the ball, but cannot teleport to the far post.
       p.readY += (wanted - p.readY) * Math.min(1, dt * 3.5);

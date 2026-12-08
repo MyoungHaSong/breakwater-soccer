@@ -17,6 +17,8 @@ import { stepShootout } from './sim/penalty-tick.js';
 import { releasePenalty } from './sim/penalty-kick.js';
 import { divePenalty } from './players/penalty-dive.js';
 import { takeRestart } from './rules/restarts.js';
+import { resumeSecondHalf } from './rules/halves.js';
+import { attackDirection, attackingGoal } from './rules/ends.js';
 
 const canvas = document.querySelector('#pitch');
 const render = createRenderer(canvas);
@@ -62,7 +64,7 @@ function chooseMode(mode) {
     ? 'Five kicks each, then sudden death. Arrows aim; hold K to shoot. A / D dive, W centre.'
     : mode === 'cup'
     ? 'Beat the three rival clubs. 3 points for a win, 1 for a draw. Earn 7 to lift the cup.'
-    : 'Most goals wins. Attack the right goal. Each match lasts 90 seconds.';
+    : 'Two 45-second halves. Attack right, then switch ends. J takes restarts; Enter resumes half-time.';
 }
 
 function chooseClub(index) {
@@ -105,7 +107,8 @@ function releaseShot() {
   const p = match.players[match.active];
   let target = mouseAim;
   if (!target && (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('ArrowDown') || keys.has('KeyS'))) {
-    target = { x: 886, y: keys.has('ArrowUp') || keys.has('KeyW') ? 290 : 360 };
+    target = { x: attackingGoal(match, p.team) + attackDirection(match, p.team) * 26,
+      y: keys.has('ArrowUp') || keys.has('KeyW') ? 290 : 360 };
   }
   shootBall(match, Math.max(.18, match.charge), target, p);
   match.charge = 0;
@@ -131,7 +134,10 @@ window.addEventListener('keydown', event => {
       divePenalty(match, ['KeyA', 'ArrowLeft'].includes(event.code) ? -1 : ['KeyD', 'ArrowRight'].includes(event.code) ? 1 : 0);
     }
   }
-  if (event.code === 'Enter' && ['menu', 'lineup', 'ended'].includes(match.mode)) newMatch(match.mode === 'ended');
+  if (event.code === 'Enter' && match.mode === 'halftime') {
+    resumeSecondHalf(match); keys.clear(); mouseShooting = false; mouseAim = null;
+  }
+  else if (event.code === 'Enter' && ['menu', 'lineup', 'ended'].includes(match.mode)) newMatch(match.mode === 'ended');
   else if (event.code === 'KeyP' || event.code === 'Escape') togglePause();
   else if (event.code === 'KeyM') toggleSound();
   else if (event.code === 'KeyJ') makePass();
@@ -236,7 +242,7 @@ function frame(now) {
   }
   for (const event of match.events.splice(0)) sound.play(event);
   if (match.mode === 'ended' && !resultRecorded) { showFullTime(); resultRecorded = true; }
-  document.querySelector('#sound').hidden = match.freeze > 0 || ['ended', 'lineup'].includes(match.mode);
+  document.querySelector('#sound').hidden = match.freeze > 0 || ['ended', 'lineup', 'halftime'].includes(match.mode);
   render(match);
   requestAnimationFrame(frame);
 }

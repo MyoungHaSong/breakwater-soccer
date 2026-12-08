@@ -3,12 +3,13 @@ import { FIELD } from './field.js';
 import { clamp, distance } from './math.js';
 import { strikeBall } from './strike.js';
 import { bestPassTarget } from '../ai/pass-selection.js';
+import { attackDirection } from '../rules/ends.js';
 
 export function passBall(match, from = match.players[match.active], receiver = null, through = false) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.restart || match.ball.owner !== from.id) return false;
   receiver ??= bestPassTarget(match, from);
   if (!receiver) return false;
-  const direction = from.team === 0 ? 1 : -1;
+  const direction = attackDirection(match, from.team);
   const travel = distance(from, receiver) / 365;
   const destination = through
     ? { x: clamp(receiver.x + direction * 85, FIELD.left + 20, FIELD.right - 20), y: receiver.y }

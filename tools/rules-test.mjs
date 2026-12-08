@@ -7,6 +7,9 @@ import { shootBall } from '../game/sim/shooting.js';
 import { switchPlayer } from '../game/players/switch.js';
 import { crossedBoundary, boundaryDecision } from '../game/rules/boundary.js';
 import { beginRestart, takeRestart } from '../game/rules/restarts.js';
+import { resumeSecondHalf } from '../game/rules/halves.js';
+import { moveTeamAI } from '../game/ai/team-shape.js';
+import { chooseAIAction } from '../game/ai/decisions.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -70,5 +73,32 @@ test('all restarts work for AI and human, including keeper goal kicks and throw-
     if (kind !== 'CORNER') assert.equal(m.shots[team], 0);
     assert.equal(m.restartCounts[kind], 1);
   }
+});
+test('half-time stops at 45, preserves real stats, switches ends once and kicks off to opponents', () => {
+  const m = live(); m.time = 45.005; m.score = [2, 1]; m.passes = [4, 7]; m.shots = [3, 2];
+  const home = m.players.map(p => p.homeX);
+  frames(m, 5); assert.equal(m.mode, 'halftime'); assert.equal(m.time, 45);
+  const snapshot = JSON.stringify(m); frames(m, 300, { x: 1, shooting: true });
+  assert.equal(JSON.stringify(m), snapshot); assert.equal(shootBall(m), false);
+  assert.equal(resumeSecondHalf(m), true); assert.equal(resumeSecondHalf(m), false);
+  assert.equal(m.mode, 'playing'); assert.equal(m.half, 2); assert.equal(m.ball.owner, 5);
+  assert.deepEqual(m.players.map(p => p.homeX), home.map(x => 960 - x));
+  assert.deepEqual(m.score, [2, 1]); assert.deepEqual(m.passes, [4, 7]); assert.deepEqual(m.shots, [3, 2]);
+  assert.equal(m.players[4].x, 841); assert.equal(m.players[9].x, 119);
+  moveTeamAI(m, .1); assert.equal(m.players[4].x, 841); assert.equal(m.players[9].x, 119);
+  m.time = .005; frames(m, 2); assert.equal(m.mode, 'ended'); assert.equal(m.time, 0);
+  assert.equal(resumeSecondHalf(m), false);
+});
+test('second-half shooting, through runs, AI and goal attribution all reverse', () => {
+  const m = live(); m.mode = 'halftime'; resumeSecondHalf(m);
+  m.ball.owner = 0; m.active = 0;
+  assert.equal(shootBall(m), true); assert.ok(m.ball.vx < 0);
+  m.ball.owner = 0; const receiver = m.players[2];
+  assert.equal(passBall(m, m.players[0], receiver, true), true);
+  assert.ok(m.ball.destination.x < receiver.x);
+  m.ball.owner = 5; Object.assign(m.players[5], { x: 700, think: 0, cooldown: 0 });
+  const action = chooseAIAction(m, .1); assert.equal(action.kind, 'shot'); assert.ok(action.target.x > 860);
+  Object.assign(m.ball, { owner: -1, x: 102, y: 305, z: 0, vx: -500, vy: 0, vz: 0, lock: .2, lastPlayer: 0 });
+  frames(m, 1); assert.deepEqual(m.score, [1, 0]); assert.equal(m.restartTeam, 1);
 });
 console.log(`${passed} rules tests passed`);

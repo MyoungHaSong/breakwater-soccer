@@ -23,6 +23,7 @@ import { matchHonours } from '../game/ui/honours.js';
 import { layoutPlayerLabels } from '../game/ui/player-labels.js';
 import { crossedBoundary, boundaryDecision } from '../game/rules/boundary.js';
 import { takeRestart } from '../game/rules/restarts.js';
+import { resumeSecondHalf } from '../game/rules/halves.js';
 
 let passed = 0;
 function test(name, fn) { fn(); console.log(`PASS ${name}`); passed++; }
@@ -156,7 +157,7 @@ test('paused match does not move clock or players', () => {
   assert.equal(JSON.stringify(m), before);
 });
 test('full time ends the match and cannot score afterwards', () => {
-  const m = live(); m.time = .02; frames(m, 10);
+  const m = live(); m.half = 2; m.time = .02; frames(m, 10);
   assert.equal(m.mode, 'ended'); const score = [...m.score];
   assert.equal(shootBall(m), false); frames(m, 1000);
   assert.deepEqual(m.score, score); assert.equal(m.time, 0);
@@ -222,6 +223,7 @@ test('three whole matches stay finite and finish with active opponents', () => {
   for (const seed of [1, 5, 17]) {
     const m = createMatch(seed); startMatch(m);
     for (let i = 0; i < 18000 && m.mode !== 'ended'; i++) {
+      if (m.mode === 'halftime') resumeSecondHalf(m);
       if (m.restart?.team === 0) takeRestart(m);
       if (i % 90 === 0 && m.ball.owner === m.active) shootBall(m, .5);
       stepMatch(m, {}, 1 / 120);

@@ -1,6 +1,7 @@
 import { bestPassTarget } from './pass-selection.js';
 import { FIELD } from '../sim/field.js';
 import { distance } from '../sim/math.js';
+import { attackDirection, attackingGoal } from '../rules/ends.js';
 
 export function chooseAIAction(match, dt) {
   const p = match.players[match.ball.owner];
@@ -8,7 +9,8 @@ export function chooseAIAction(match, dt) {
   p.think -= dt;
   if (p.think > 0) return null;
   p.think = .45 + match.random() * .5;
-  const targetX = p.team === 0 ? FIELD.right + 20 : FIELD.left - 20;
+  const direction = attackDirection(match, p.team);
+  const targetX = attackingGoal(match, p.team) + direction * 20;
   const threat = match.players.some(q => q.team !== p.team && !q.keeper && distance(p, q) < 48);
   if (!p.keeper && Math.abs(targetX - p.x) < 245) {
     const keeper = match.players.find(q => q.team !== p.team && q.keeper);
@@ -19,7 +21,7 @@ export function chooseAIAction(match, dt) {
   if (threat || p.keeper || match.random() < .35) {
     const receiver = bestPassTarget(match, p);
     if (receiver) return { kind: 'pass', player: p, receiver,
-      through: match.shape[p.team] === 'press' && (receiver.x - p.x) * (p.team ? -1 : 1) > 30 };
+      through: match.shape[p.team] === 'press' && (receiver.x - p.x) * direction > 30 };
   }
   return null;
 }

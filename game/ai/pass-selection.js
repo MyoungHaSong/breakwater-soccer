@@ -1,7 +1,8 @@
 import { distance } from '../sim/math.js';
+import { attackDirection } from '../rules/ends.js';
 
 export function bestPassTarget(match, from, aim = null) {
-  const direction = from.team === 0 ? 1 : -1;
+  const direction = attackDirection(match, from.team);
   const candidates = match.players.filter(p => p.team === from.team && p.id !== from.id && !p.keeper);
   let best = null, value = -Infinity;
   for (const p of candidates) {
