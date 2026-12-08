@@ -64,7 +64,7 @@ function chooseMode(mode) {
     ? 'Five kicks each, then sudden death. Arrows aim; hold K to shoot. A / D dive, W centre.'
     : mode === 'cup'
     ? 'Beat the three rival clubs. 3 points for a win, 1 for a draw. Earn 7 to lift the cup.'
-    : 'Two 45-second halves. Attack right, then switch ends. J takes restarts; Enter resumes half-time.';
+    : 'Two 45s halves; switch ends at half-time. J takes restarts. Enter resumes.';
 }
 
 function chooseClub(index) {

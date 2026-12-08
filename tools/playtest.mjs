@@ -77,7 +77,8 @@ try {
   await page.keyboard.press('q');
   const state = () => page.evaluate(() => {
     const m = window.breakwater;
-    return { mode: m.mode, time: m.time, score: m.score, active: m.active, players: m.players, ball: m.ball,
+    return { mode: m.mode, time: m.time, half: m.half, restart: m.restart, restartCounts: m.restartCounts, fouls: m.fouls,
+      score: m.score, active: m.active, players: m.players, ball: m.ball,
       freeze: m.freeze, shots: m.shots, passes: m.passes, chain: m.chain, saves: m.saves, charge: m.charge, possession: m.possession,
       replayFrames: m.replay.playback?.length ?? 0 };
   });
@@ -132,17 +133,49 @@ try {
   }
   let capturedGoal = false, capturedAttack = false, capturedFlight = false, capturedReplay = false, chargeAge = 0, passDelay = 0;
   let bestFlight = -Infinity, coverState = null;
+  const restartCaptures = [], halftimeCaptures = [];
   const decisions = [];
   const cupRounds = [];
   // Observe the same state a human can see; every action is an actual keyboard or mouse event.
   // No score, clock, position, random source or scene is assigned by this harness.
   for (let round = 0; round < (cupMode ? 3 : 1); round++) {
-  for (let tick = 0; tick < 900; tick++) {
+  for (let tick = 0; tick < 1800; tick++) {
     const m = await state();
     if (m.mode === 'ended') break;
-    const flightQuality = m.ball.z * 3 - Math.abs(m.ball.x - 715) * .4 - Math.abs(m.ball.y - 325) * .3;
+    if (m.mode === 'halftime') {
+      await hold([]);
+      await auditShot('half-time card', 256 / 960);
+      await page.screenshot({ path: resolve(artifacts, `halftime-${round + 1}.jpg`), type: 'jpeg', quality: 90 });
+      await page.clock.runFor(500);
+      assert.equal((await state()).time, 45);
+      halftimeCaptures.push(m);
+      await page.keyboard.press('Enter'); await page.clock.runFor(100);
+      const resumed = await state();
+      assert.equal(resumed.half, 2); assert.equal(resumed.mode, 'playing');
+      assert.equal(resumed.players[4].homeX, 841); assert.equal(resumed.players[9].homeX, 119);
+      assert.deepEqual(resumed.score, m.score);
+      chargeAge = 0; continue;
+    }
+    if (m.restart) {
+      await hold([]);
+      if (!restartCaptures.some(r => r.kind === m.restart.kind && r.team === m.restart.team)) {
+        await auditShot(`restart ${m.restart.kind}`, .8);
+        await page.screenshot({ path: resolve(artifacts, `restart-${m.restart.kind.replaceAll(' ', '-')}-${m.restart.team}.jpg`), type: 'jpeg', quality: 90 });
+        restartCaptures.push({ ...m.restart, time: m.time, score: m.score, passes: m.passes });
+        await page.keyboard.press('p'); const frozen = await state();
+        await page.clock.runFor(300);
+        assert.equal((await state()).restart.age, frozen.restart.age);
+        await page.locator('#resume').click();
+      }
+      if (m.restart.team === 0 && m.restart.age >= 1.2) await page.keyboard.press('j');
+      await page.clock.runFor(200);
+      chargeAge = 0; continue;
+    }
+    const dir = m.half === 1 ? 1 : -1;
+    const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
+    const flightQuality = m.ball.z * 3 - Math.abs(attackX - 715) * .4 - Math.abs(m.ball.y - 325) * .3;
     if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0 && m.chain > 0
-      && m.ball.x > 650 && m.ball.x < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
+      && attackX > 650 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
       await page.screenshot({ path: resolve(artifacts, 'flight.jpg'), type: 'jpeg', quality: 90 });
       capturedFlight = true; bestFlight = flightQuality; coverState = m;
@@ -165,11 +198,12 @@ try {
     decisions.push({ time: m.time, x: p.x, y: p.y, owned: owner?.id === p.id, charge: m.charge });
     let wanted = [];
     if (owner?.id === p.id) {
-      if (m.chain < 1 && p.x < 650 && tick - passDelay > 12) {
+      const progress = m.half === 1 ? p.x : 960 - p.x;
+      if (m.chain < 1 && progress < 650 && tick - passDelay > 12) {
         await hold([]); await page.keyboard.press('j'); passDelay = tick;
         await page.clock.runFor(700); continue;
       }
-      if (p.x > 560 && p.y > 180 && p.y < 470) {
+      if (progress > 560 && p.y > 180 && p.y < 470) {
         wanted.push('k'); chargeAge += .16;
         if (chargeAge > .48) {
           await hold([]); chargeAge = 0;
@@ -182,14 +216,14 @@ try {
         }
       } else {
         chargeAge = 0;
-        wanted.push('ArrowRight');
+        wanted.push(dir > 0 ? 'ArrowRight' : 'ArrowLeft');
         const lane = p.y < 325 ? 195 : 455;
         if (p.y < lane - 10) wanted.push('ArrowDown');
         if (p.y > lane + 10) wanted.push('ArrowUp');
         if (p.stamina > .3) wanted.push('Space');
         await hold(wanted);
         const threat = m.players.some(q => q.team !== p.team && !q.keeper && Math.hypot(q.x - p.x, q.y - p.y) < 38);
-        const forward = m.players.some(q => q.team === 0 && q.x > p.x + 70 && !q.keeper);
+        const forward = m.players.some(q => q.team === 0 && (q.x - p.x) * dir > 70 && !q.keeper);
         if (threat && forward && tick - passDelay > 24) { await page.keyboard.press('e'); passDelay = tick; }
       }
     } else {
@@ -236,6 +270,8 @@ try {
   assert.ok(coverState.freeze <= 0, 'cover shows live action rather than the goal overlay');
   assert.ok(final.shots[0] > 0 && final.shots[1] > 0, 'both teams attack');
   assert.ok(final.score[0] > 0, 'keyboard player can beat the goalkeeper');
+  assert.equal(halftimeCaptures.length, cupMode ? 3 : 1, 'every match plays both halves');
+  assert.ok(restartCaptures.length > 0, 'real play produces and takes out-of-play restarts');
   assert.ok(await page.evaluate(() => window.drawnText.some(t => String(t.text).startsWith('PLAYER OF MATCH:'))));
   await auditShot('full-time thumbnail', 256 / 960);
   await page.screenshot({ path: resolve(artifacts, 'full-time.jpg'), type: 'jpeg', quality: 90 });
@@ -274,7 +310,7 @@ try {
   assert.ok(fonts.every(f => f.px >= 16), JSON.stringify(fonts));
   await page.screenshot({ path: resolve(artifacts, 'judge-size.jpg'), type: 'jpeg', quality: 90 });
   assert.deepEqual(problems, []);
-  const report = { final, cupRounds, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
+  const report = { final, cupRounds, restartCaptures, halftimeCaptures, capturedAttack, capturedGoal, capturedFlight, coverState, fonts, legibility, labelAudits, minimumCanvasPxAtJudgeSize: 20 * .8, problems };
   writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ result: 'PASS', score: final.score, shots: final.shots, passes: final.passes, saves: final.saves,
     capturedAttack, capturedGoal, consoleErrors: problems.length, minimumJudgePx: 16 }));
