@@ -83,11 +83,11 @@ test('half-time stops at 45, preserves real stats, switches ends once and kicks 
   const snapshot = JSON.stringify(m); frames(m, 300, { x: 1, shooting: true });
   assert.equal(JSON.stringify(m), snapshot); assert.equal(shootBall(m), false);
   assert.equal(resumeSecondHalf(m), true); assert.equal(resumeSecondHalf(m), false);
-  assert.equal(m.mode, 'playing'); assert.equal(m.half, 2); assert.equal(m.ball.owner, 5);
+  assert.equal(m.mode, 'playing'); assert.equal(m.half, 2); assert.equal(m.ball.owner, 6);
   assert.deepEqual(m.players.map(p => p.homeX), home.map(x => 960 - x));
   assert.deepEqual(m.score, [2, 1]); assert.deepEqual(m.passes, [4, 7]); assert.deepEqual(m.shots, [3, 2]);
-  assert.equal(m.players[4].x, 841); assert.equal(m.players[9].x, 119);
-  moveTeamAI(m, .1); assert.equal(m.players[4].x, 841); assert.equal(m.players[9].x, 119);
+  assert.equal(m.players[4].x, 841); assert.equal(m.players[10].x, 119);
+  moveTeamAI(m, .1); assert.equal(m.players[4].x, 841); assert.equal(m.players[10].x, 119);
   m.time = .005; frames(m, 2); assert.equal(m.mode, 'ended'); assert.equal(m.time, 0);
   assert.equal(resumeSecondHalf(m), false);
 });
@@ -98,14 +98,14 @@ test('second-half shooting, through runs, AI and goal attribution all reverse', 
   m.ball.owner = 0; const receiver = m.players[2];
   assert.equal(passBall(m, m.players[0], receiver, true), true);
   assert.ok(m.ball.destination.x < receiver.x);
-  m.ball.owner = 5; Object.assign(m.players[5], { x: 700, think: 0, cooldown: 0 });
+  m.ball.owner = 6; Object.assign(m.players[6], { x: 700, think: 0, cooldown: 0 });
   const action = chooseAIAction(m, .1); assert.equal(action.kind, 'shot'); assert.ok(action.target.x > 860);
   Object.assign(m.ball, { owner: -1, x: 102, y: 305, z: 0, vx: -500, vy: 0, vz: 0, lock: .2, lastPlayer: 0 });
   frames(m, 1); assert.deepEqual(m.score, [1, 0]); assert.equal(m.restartTeam, 1);
 });
 test('front tackles win possession but tackles from behind book the offender and award a free kick', () => {
   for (const behind of [false, true]) {
-    const m = live(), owner = m.players[5], defender = m.players[0];
+    const m = live(), owner = m.players[6], defender = m.players[0];
     Object.assign(owner, { x: 500, y: 325, faceX: -1, faceY: 0, cooldown: 0 });
     Object.assign(defender, { x: behind ? 525 : 475, y: 325, cooldown: 0, challenge: .33 });
     m.ball.owner = owner.id;
@@ -124,10 +124,10 @@ test('front tackles win possession but tackles from behind book the offender and
 });
 test('late contact after release is a foul but non-pressing or expired contact is not', () => {
   for (const [age, pressing, expected] of [[.1, true, true], [.3, true, false], [.1, false, false]]) {
-    const m = live(), passer = m.players[5], defender = m.players[0];
+    const m = live(), passer = m.players[6], defender = m.players[0];
     Object.assign(passer, { x: 500, y: 325 });
     Object.assign(defender, { x: 520, y: 325, cooldown: 0, challenge: .2 });
-    m.ball.owner = -1; m.lastRelease = { player: 5, at: m.elapsed - age };
+    m.ball.owner = -1; m.lastRelease = { player: 6, at: m.elapsed - age };
     pressAndTackle(m, { press: pressing }, .01);
     assert.equal(Boolean(m.restart), expected);
     if (expected) {
@@ -137,7 +137,7 @@ test('late contact after release is a foul but non-pressing or expired contact i
   }
 });
 test('human free kick can shoot after whistle and bookings persist through halftime', () => {
-  const m = live(), victim = m.players[0], defender = m.players[5];
+  const m = live(), victim = m.players[0], defender = m.players[6];
   Object.assign(victim, { x: 650, y: 325, faceX: 1, faceY: 0, cooldown: 0 });
   Object.assign(defender, { x: 625, y: 325, cooldown: 0, challenge: .33 });
   pressAndTackle(m, {}, .01); assert.equal(m.restart.team, 0);

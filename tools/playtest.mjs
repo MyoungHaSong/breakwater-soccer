@@ -158,7 +158,7 @@ try {
       await page.keyboard.press('Enter'); await page.clock.runFor(100);
       const resumed = await state();
       assert.equal(resumed.half, 2); assert.equal(resumed.mode, 'playing');
-      assert.equal(resumed.players[4].homeX, 841); assert.equal(resumed.players[9].homeX, 119);
+      assert.equal(resumed.players[4].homeX, 841); assert.equal(resumed.players[10].homeX, 119);
       assert.deepEqual(resumed.score, m.score);
       chargeAge = 0; continue;
     }

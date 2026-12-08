@@ -45,9 +45,9 @@ test('numbered pass markers preserve completed events and separate repeated rout
   m.links = []; assert.deepEqual(passChainMarkers(m), [], 'no arrows without completed passes');
 });
 test('press cue appears only for an opponent actually closing on the carrier', () => {
-  const m = live(), p = m.players[5], owner = m.players[0];
+  const m = live(), p = m.players[6], owner = m.players[0];
   p.x = owner.x + 55; p.y = owner.y; p.vx = -100; p.vy = 0;
-  assert.equal(closingPresser(m).p.id, 5);
+  assert.equal(closingPresser(m).p.id, 6);
   p.vx = 100; assert.equal(closingPresser(m), null);
   p.vx = -100; m.restart = { kind: 'CORNER' }; assert.equal(closingPresser(m), null);
   m.restart = null; m.isReplay = true; assert.equal(closingPresser(m), null);
@@ -87,7 +87,7 @@ test('clustered labels focus at most five action identities and avoid every play
   m.freeze = 0; m.isReplay = true; assert.deepEqual(layoutPlayerLabels(m, measure), []);
 });
 test('focused tags track a travelling pass receiver and the real closing presser', () => {
-  const m = live(), carrier = m.players[0], receiver = m.players[2], presser = m.players[5];
+  const m = live(), carrier = m.players[0], receiver = m.players[2], presser = m.players[6];
   presser.x = carrier.x + 55; presser.y = carrier.y; presser.vx = -100; presser.vy = 0;
   let ids = layoutPlayerLabels(m, t => t.length * 12).map(b => b.id);
   assert.ok(ids.includes(presser.id));
@@ -174,7 +174,7 @@ test('goal freezes play, celebrates and gives opponents kickoff', () => {
   assert.notEqual(view.ball, m.ball, 'replay uses recorded coordinates, not live state');
   assert.equal(m.score[0], 1, 'replay never scores twice');
   frames(m, 350);
-  assert.equal(m.ball.owner, 5);
+  assert.equal(m.ball.owner, 6);
 });
 test('keeper saves a reachable low shot', () => {
   const m = live();
@@ -185,8 +185,8 @@ test('keeper saves a reachable low shot', () => {
   assert.equal(m.score[0], 0);
 });
 test('press steals the ball after sustained proximity', () => {
-  const m = live(); frames(m, 60); m.ball.owner = 5;
-  m.players[5].x = m.players[0].x + 20; m.players[5].think = 10;
+  const m = live(); frames(m, 60); m.ball.owner = 6;
+  m.players[6].x = m.players[0].x + 20; m.players[6].think = 10;
   frames(m, 40, { x: 1, press: true });
   assert.equal(m.ball.lastTouch, 0);
 });
@@ -202,7 +202,7 @@ test('full time ends the match and cannot score afterwards', () => {
   assert.deepEqual(m.score, score); assert.equal(m.time, 0);
 });
 test('switch excludes goalkeepers and selects nearest field player', () => {
-  const m = live(); m.ball.owner = 5;
+  const m = live(); m.ball.owner = 6;
   Object.assign(m.ball, { x: m.players[3].x, y: m.players[3].y });
   switchPlayer(m); assert.equal(m.active, 3);
 });
@@ -223,7 +223,7 @@ test('hold, wide and press change off-ball behavior', () => {
   for (let i = 0; i < 90; i++) { moveTeamAI(hold, 1 / 120); moveTeamAI(wide, 1 / 120); }
   assert.ok(wide.players[2].y < hold.players[2].y - 5, 'wide creates wider passing lanes');
   for (const m of [hold, press]) {
-    m.ball.owner = 5; m.ball.x = 400; m.ball.y = 230;
+    m.ball.owner = 6; m.ball.x = 400; m.ball.y = 230;
     m.players[2].x = 350; m.players[2].y = 230;
     m.players[1].x = 340; m.players[1].y = 270;
   }

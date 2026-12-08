@@ -10,7 +10,7 @@ export function resetKickoff(match, team) {
     p.faceX = attackDirection(match, p.team); p.faceY = 0; p.think = .9;
     p.runTo = null; p.assistedBy = null;
   }
-  const starter = match.players[team * 5];
+  const starter = match.players.find(p => p.team === team && p.slot === 0);
   const dir = attackDirection(match, team);
   starter.x = 480 - dir * 22;
   match.active = 0;

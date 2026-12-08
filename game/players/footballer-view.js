@@ -34,7 +34,7 @@ export function drawFootballer(c, p, match, anchor = project(p.x, p.y)) {
   }
   const shirt = p.keeper ? '#f6cb6d' : match.clubs[p.team].color;
   const dark = p.keeper ? '#96703c' : match.clubs[p.team].dark;
-  const skin = ['#dba47b', '#aa7656', '#e4bb92', '#be8d66', '#d4a17d'][p.slot];
+  const skin = ['#dba47b', '#aa7656', '#e4bb92', '#be8d66', '#d4a17d', '#805844'][p.slot];
   const armsUp = celebrating || (p.keeper && p.dive > 0);
   const swing = running ? stride * .6 : 1;
   for (const s of [-1, 1]) {

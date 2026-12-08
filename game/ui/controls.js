@@ -48,5 +48,5 @@ export function drawControls(c, match) {
     text(c, status, 215, 541, bonus > 0 ? 26 : 20, bonus > 0 ? C.gold : C.cream, 'left', 900);
   }
   text(c, 'J PASS + RUN · E THROUGH · HOLD K SHOOT · T VIEW', 215, 566, 20, '#dce9dc');
-  text(c, '5v5 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
+  text(c, '6v6 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
 }

@@ -6,7 +6,7 @@ export function drawScoutingDetails(c, match) {
   cardText(c, 'TERNWICK 1986 · FERRY CUP', 480, 66, '#f4d293', 60, 'center');
   cardText(c, `${match.clubs[0].name} v ${match.clubs[1].name}`, 480, 121, '#b2efd2', 60, 'center');
   for (const [i, p] of match.players.filter(p => p.team === 0).entries()) {
-    cardText(c, `${p.number}  ${p.name}`, 45, 192 + i * 64, match.clubs[0].color);
+    cardText(c, `${p.number}  ${p.name}`, 45, 192 + i * 50, match.clubs[0].color, 44);
   }
   cardText(c, 'RIVAL SCOUT', 493, 192);
   const scouting = match.clubs[1].scout;

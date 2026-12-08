@@ -5,8 +5,8 @@
 [![Reward](https://make.fun/badge/best-soccer-game-20261207-1600/MyoungHaSong/breakwater-soccer/reward.svg)](https://make.fun/c/best-soccer-game-20261207-1600)
 
 Ternwick, 1986. Ferry crews, foundry workers, crane drivers and glasshouse growers
-play their derby before the last ferry home. An original five-a-side soccer game
-with four named clubs and rosters, two 45-second halves, a penalty shootout,
+play their derby before the last ferry home. An original six-a-side soccer game
+with four named clubs, 24 players, two 45-second halves, a penalty shootout,
 or the three-round Workers' Ferry Cup: face each rival, earn three points for a win and one for a draw,
 and reach seven points to lift the cup. Every result comes from the matches played.
 
@@ -30,10 +30,13 @@ A dotted flight guide advances the actual shot physics, not a guaranteed goal;
 the keeper can still intervene. A vertical marker separates the ball from its shadow.
 Mouse aim is mapped back through the same perspective used to draw the pitch.
 At most five large name/state tags follow the carrier, pass receiver, closing presser
-and both keepers, separated from every body and the ball. All ten live players
+and both keepers, separated from every body and the ball. All twelve live players
 wear numbered, shaded kits; booked players also carry a yellow sleeve marker.
 Sky-white, orange, violet and pink distinguish the four crews in the sunlit ferry ground.
 Bright mowed turf, crisp white markings and a boldly outlined ball keep live play readable.
+A box-to-box midfielder offers a staggered central passing lane and covers behind
+the press. Wider separation keeps the extra bodies readable; support runners
+conserve stamina below 35% rather than sprinting to exhaustion.
 The full-pitch scouting screen previews your chosen tactical shape; R opens the
 named lineup and rival scouting report. A goal camera shows the actual ball inside
 the net with raised scarves and camera flashes. Full time keeps the pitch visible

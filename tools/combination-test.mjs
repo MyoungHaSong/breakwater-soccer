@@ -66,18 +66,18 @@ test('earned shot changes actual pace and lift and consumes its combination', ()
   }
 });
 test('opponent combinations use the same earned bonus', () => {
-  const m = live(); complete(m, 5, 6); complete(m, 6, 7);
+  const m = live(); complete(m, 6, 7); complete(m, 7, 8);
   assert.equal(combinationShotBonus(m, 1), .12); assert.equal(combinationShotBonus(m, 0), 0);
-  shootBall(m, .6, null, m.players[7]); assert.equal(m.ball.shot.bonus, .12);
+  shootBall(m, .6, null, m.players[8]); assert.equal(m.ball.shot.bonus, .12);
 });
 test('interception, kickoff and a restart clear all move benefits and runs', () => {
   for (const event of ['interception', 'kickoff', 'restart']) {
     const m = live(); complete(m, 0, 1); complete(m, 1, 2);
     if (event === 'interception') {
       for (const p of m.players) p.cooldown = 10;
-      m.players[5].cooldown = 0;
-      Object.assign(m.ball, { x: m.players[5].x, y: m.players[5].y, z: 0, lock: 0, owner: -1, lastTouch: 0, passTeam: 0 });
-      recoverOrSaveBall(m); assert.equal(m.ball.owner, 5);
+      m.players[6].cooldown = 0;
+      Object.assign(m.ball, { x: m.players[6].x, y: m.players[6].y, z: 0, lock: 0, owner: -1, lastTouch: 0, passTeam: 0 });
+      recoverOrSaveBall(m); assert.equal(m.ball.owner, 6);
     } else if (event === 'kickoff') resetKickoff(m, 1);
     else beginRestart(m, { kind: 'THROW-IN', team: 0, x: 500, y: 170 });
     assert.equal(combinationShotBonus(m, 0), 0);
@@ -99,7 +99,7 @@ test('give-and-go respects switched ends, exhaustion, possession loss and expira
   m.half = 2; startGiveAndGoRun(m, p, receiver); m.ball.owner = receiver.id;
   assert.ok(giveAndGoTarget(m, p).x < p.x);
   p.stamina = .17; assert.equal(giveAndGoTarget(m, p), null);
-  p.stamina = 1; m.ball.owner = 5; assert.equal(giveAndGoTarget(m, p), null);
+  p.stamina = 1; m.ball.owner = 6; assert.equal(giveAndGoTarget(m, p), null);
   m.ball.owner = receiver.id; m.elapsed += 2.5; assert.equal(giveAndGoTarget(m, p), null);
   startGiveAndGoRun(m, m.players[4], receiver); assert.equal(m.players[4].oneTwo, null);
 });

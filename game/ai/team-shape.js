@@ -42,15 +42,23 @@ export function moveTeamAI(match, dt) {
       } else {
         tx = p.homeX + (ball.x - 480) * .35 - dir * (shape === 'hold' ? 75 : 25);
         ty = p.homeY + (ball.y - FIELD.cy) * .22;
+        if (p.slot === 5) {
+          tx = ball.x - dir * 110;
+          ty = FIELD.cy + (ball.y - FIELD.cy) * .45;
+        }
       }
     } else {
       tx = carrier.x + dir * (p.slot === 1 ? -95 : shape === 'hold' ? 65 : 115);
-      ty = p.homeY + (ball.y - FIELD.cy) * .14 + (shape === 'wide' && p.slot >= 2 ? (p.slot === 2 ? -25 : 25) : 0);
+      ty = p.homeY + (ball.y - FIELD.cy) * .14 + (shape === 'wide' && [2, 3].includes(p.slot) ? (p.slot === 2 ? -25 : 25) : 0);
       if (p.slot === 0) { tx = carrier.x + dir * 45; ty = FIELD.cy; }
+      if (p.slot === 5) {
+        tx = carrier.x + dir * (shape === 'hold' ? -35 : 35);
+        ty = FIELD.cy + (carrier.y < FIELD.cy ? 65 : -65);
+      }
     }
     const giveAndGo = giveAndGoTarget(match, p);
     if (giveAndGo) {
-      tx = giveAndGo.x; ty = giveAndGo.y; sprint = true;
+      tx = giveAndGo.x; ty = giveAndGo.y; sprint = p.stamina > .35;
     }
     if (p.runTo && ball.owner < 0) {
       tx = p.runTo.x; ty = p.runTo.y; sprint = true;

@@ -9,7 +9,7 @@ export function drawMatchReport(c, match) {
   cardText(c, `${match.clubs[0].name} ${match.score[0]}:${match.score[1]} ${match.clubs[1].name}`, 480, 66, '#b2efd2', 60, 'center');
   const title = cup && cup.results.length === 3 ? (cup.points >= 7 ? 'FERRY CUP CHAMPIONS' : 'THE CUP SLIPS AWAY') : 'FULL TIME · TERNWICK';
   cardText(c, title, 480, 122, '#f4d293', 60, 'center');
-  honours.players.forEach((p, i) => cardText(c, `${p.name} ${p.rating.toFixed(1)}`, 40, 188 + i * 60, match.clubs[0].color));
+  honours.players.forEach((p, i) => cardText(c, `${p.name} ${p.rating.toFixed(1)}`, 40, 188 + i * 50, match.clubs[0].color, 44));
   cardText(c, `GRADE ${honours.grade}`, 535, 188, '#f4d293');
   if (cup) {
     cup.results.forEach((r, i) => cardText(c, `${CLUBS[r.opponent].name} ${r.goals}:${r.conceded}`, 495, 248 + i * 60));
