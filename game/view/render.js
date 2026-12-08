@@ -1,4 +1,5 @@
 import { drawNumberedPassChain } from '../fx/pass-chain-arrows.js';
+import { drawRisingShotAndGiveAndGo } from '../fx/shot-flight-guide.js';
 import { drawFlight } from '../fx/ball-trail.js';
 import { drawFootballer } from '../players/footballer-view.js';
 import { drawBall } from './ball.js';
@@ -44,6 +45,7 @@ export function createRenderer(canvas) {
     drawCrowd(ctx, match);
     drawGoals(ctx, match);
     drawNumberedPassChain(ctx, match);
+    drawRisingShotAndGiveAndGo(ctx, match);
     drawFlight(ctx, match);
     const actors = match.players.map(p => ({ y: p.y, draw: () => drawFootballer(ctx, p, match) }));
     actors.push({ y: match.ball.y + 1, draw: () => drawBall(ctx, match.ball) });

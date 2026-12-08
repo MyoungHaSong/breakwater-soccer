@@ -3,10 +3,12 @@ import { passBall } from '../sim/passing.js';
 import { shootBall } from '../sim/shooting.js';
 import { bestPassTarget } from '../ai/pass-selection.js';
 import { placeRestart } from './restart-positions.js';
+import { clearCombinationPlay } from '../sim/combination-play.js';
 
 export function beginRestart(match, decision) {
   match.restart = { ...decision, age: 0 };
   match.lastRelease = null;
+  clearCombinationPlay(match);
   match.charge = 0; match.chain = 0; match.links = [];
   match.replay.frames = []; match.replay.playback = null;
   match.restartCounts[decision.kind] = (match.restartCounts[decision.kind] ?? 0) + 1;

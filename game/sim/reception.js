@@ -1,5 +1,6 @@
 import { announce } from '../ui/commentary.js';
 import { distance } from './math.js';
+import { completeCombinationPass, clearCombinationPlay } from './combination-play.js';
 
 export function recoverOrSaveBall(match) {
   const b = match.ball;
@@ -17,6 +18,7 @@ export function recoverOrSaveBall(match) {
     if (b.passTeam === p.team && b.lastPlayer !== p.id) {
       match.passes[p.team]++;
       match.players[b.lastPlayer].completed++;
+      completeCombinationPass(match, match.players[b.lastPlayer], p);
       p.assistedBy = b.lastPlayer;
       if (p.team === 0) {
         match.chain++;
@@ -27,7 +29,10 @@ export function recoverOrSaveBall(match) {
         p.stamina = Math.min(1, p.stamina + .12);
         announce(match, match.chain > 1 ? `${match.chain} PASS MOVE · THE DEFENCE IS OPENING` : 'CLEAN PASS · NOW FIND THE NEXT RUN', 2);
       }
-    } else if (b.lastTouch !== p.team) { match.chain = 0; match.links = []; p.assistedBy = null; }
+    } else if (b.lastTouch !== p.team) {
+      match.chain = 0; match.links = []; p.assistedBy = null;
+      clearCombinationPlay(match);
+    }
     b.owner = p.id; b.lastTouch = p.team; b.passTeam = null;
     b.vx = 0; b.vy = 0; b.vz = 0; b.z = 0;
     p.think = .65;

@@ -1,6 +1,7 @@
 import { announce } from '../ui/commentary.js';
 import { distance } from './math.js';
 import { behindChallenge, awardFoul, checkLateChallenge } from '../rules/fouls.js';
+import { clearCombinationPlay } from './combination-play.js';
 
 export function pressAndTackle(match, input, dt) {
   if (checkLateChallenge(match, input)) return;
@@ -20,6 +21,7 @@ export function pressAndTackle(match, input, dt) {
         match.ball.owner = defender.id;
         match.ball.lastTouch = defender.team;
         match.chain = 0; match.links = []; match.charge = 0;
+        clearCombinationPlay(match);
         defender.tackles++; defender.assistedBy = null;
         owner.cooldown = .8; defender.cooldown = .4; defender.challenge = 0;
         if (defender.team === 0) match.active = defender.id;

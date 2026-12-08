@@ -1,5 +1,6 @@
 import { C } from './palette.js';
 import { text } from './drawing.js';
+import { combinationShotBonus } from '../sim/combination-play.js';
 
 export function drawControls(c, match) {
   if (match.isReplay) {
@@ -38,9 +39,14 @@ export function drawControls(c, match) {
   } else {
     const owner = match.players[match.ball.owner];
     const danger = owner && match.players.some(q => q.team !== owner.team && Math.hypot(q.x - owner.x, q.y - owner.y) < 50);
-    const status = match.mode === 'menu' ? 'LAST FERRY HOME · WIN THE WORKERS’ CUP' : match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · ${match.chain} PASS MOVE · ${match.cup ? match.cup.points + '/7 PTS' : 'MOST GOALS WINS'}`;
-    text(c, status, 215, 539, 20, C.cream);
+    const shot = match.ball.owner < 0 && match.ball.lastTouch === 0 ? match.ball.shot : null;
+    const bonus = shot?.bonus ?? combinationShotBonus(match, 0);
+    const players = shot?.contributors ?? match.combinations[0].players.length;
+    const status = bonus > 0 ? `${players} PLAYER MOVE · ${shot ? 'SHOT' : 'NEXT SHOT'} +${Math.round(bonus * 100)}% PACE`
+      : match.mode === 'menu' ? 'LAST FERRY HOME · WIN THE WORKERS’ CUP'
+      : match.messageTime > 0 ? match.message : `${p.name}: “${danger ? 'MAN ON!' : 'SQUARE IT!'}” · ${match.chain} PASS MOVE · ${match.cup ? match.cup.points + '/7 PTS' : 'MOST GOALS WINS'}`;
+    text(c, status, 215, 541, bonus > 0 ? 26 : 20, bonus > 0 ? C.gold : C.cream, 'left', 900);
   }
-  text(c, 'WASD MOVE · J PASS · E THROUGH · HOLD K SHOOT', 215, 566, 20, '#dce9dc');
+  text(c, 'WASD · J PASS + RUN · E THROUGH · HOLD K SHOOT', 215, 566, 20, '#dce9dc');
   text(c, '5v5 · 2 HALVES · CORNERS · FOULS · CUP · PENALTIES · REPLAYS', 20, 591, 20, '#b6d7d1');
 }

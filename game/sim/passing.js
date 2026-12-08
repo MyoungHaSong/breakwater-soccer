@@ -4,6 +4,7 @@ import { clamp, distance } from './math.js';
 import { strikeBall } from './strike.js';
 import { bestPassTarget } from '../ai/pass-selection.js';
 import { attackDirection } from '../rules/ends.js';
+import { startGiveAndGoRun } from './combination-play.js';
 
 export function passBall(match, from = match.players[match.active], receiver = null, through = false) {
   if (match.mode !== 'playing' || match.freeze > 0 || match.restart || match.ball.owner !== from.id) return false;
@@ -22,6 +23,7 @@ export function passBall(match, from = match.players[match.active], receiver = n
   match.ball.passer = from.id;
   match.ball.through = through;
   match.ball.destination = destination;
+  startGiveAndGoRun(match, from, receiver);
   if (through) {
     receiver.runTo = { ...destination, remaining: 1.8 };
     match.throughPasses[from.team]++;
