@@ -179,7 +179,7 @@ try {
     const attackX = m.half === 1 ? m.ball.x : 960 - m.ball.x;
     const flightQuality = (closingPresser(m) ? 500 : 0) + m.ball.z * 3
       - Math.abs(attackX - 660) * .2 - Math.abs(m.ball.y - 325) * .2;
-    if (round === 0 && m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0
+    if (m.freeze <= 0 && m.ball.owner < 0 && m.ball.lastTouch === 0 && m.ball.z > 8 && m.passes[0] > 0
       && m.chain >= minimumCoverPasses && m.links.length >= minimumCoverPasses
       && attackX > 560 && attackX < 860 && Math.hypot(m.ball.vx, m.ball.vy) > 100 && flightQuality > bestFlight) {
       await auditShot('cover', .8);
